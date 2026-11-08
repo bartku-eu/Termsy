@@ -1,5 +1,11 @@
 # Postęp
 
+## Poprawki prototypu · 0.1.0-preview.5
+
+Tytuły kart wyrównane do lewej. Symbol zamknięcia ma skalę 50%, z pozostawionym wygodniejszym obszarem kliknięcia. Przycisk dodawania karty i wszystkie kontrolki po prawej mają wspólną oś; zębatka jest wektorowa, niezależna od metryki czcionki. Ramka okna uwzględnia OffScreenMargin przy maksymalizacji i zeruje zaokrąglenia; ponownie aktualizuje się przy zmianie stanu, położenia i skali.
+
+Obejrzano normalne i zmaksymalizowane okno Windows 11 — pełna wysokość belki pozostaje widoczna. Dodano test wspólnej osi przycisków, rozszerzono sprawdzenie wyrównania tytułu i skali zamknięcia. Testy Linux i pełna macierz DPI nadal nieprzeprowadzone; publikacja GitHub pozostaje wstrzymana.
+
 ## Poprawki prototypu · 0.1.0-preview.4
 
 Belka zmniejszona z 54 do 40 px (26%); wysokości kart i kontrolek dostosowane. Delikatnie fioletowa belka o częściowej przezroczystości, fioletowa ramka 1 px na całym obwodzie. Okno prosi system o AcrylicBlur, następnie Blur, a przy braku obsługi używa nieprzezroczystego tła. Treść oraz stopka są zawsze nieprzezroczyste. Efekt zależy od ustawień przezroczystości i kompozytora systemowego.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-preview.5
+
+- Tytuły kart wyrównane do lewej; ikona zamknięcia karty zmniejszona o 50%.
+- Wspólna oś pionowa ikon ustawień, sterowania oknem oraz dodawania karty; ustawienia mają ikonę wektorową.
+- Uwzględnienie OffScreenMargin po maksymalizacji i zmiana narożników na proste, aby system nie przycinał belki.
+
 ## 0.1.0-preview.4
 
 - Belka zmniejszona z 54 do 40 px, dopasowane wysokości kart i przycisków.

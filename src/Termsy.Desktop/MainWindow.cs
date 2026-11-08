@@ -34,20 +34,30 @@ public class MainWindow : Window
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 42;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
         windowFrame.Child = root; Content = windowFrame; vm.PropertyChanged += (_,_) => Render(); ActualThemeVariantChanged += (_,_) => Render();
+        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property.Name == "RenderScaling") Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets); };
+        PositionChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets);
+        Opened += (_, _) => UpdateWindowInsets();
         KeyDown += (_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T) vm.Add(); if(e.Key == Key.W) vm.Close(vm.Active); if(e.Key == Key.Tab) vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]); } };
         Render();
     }
     TextBlock Text(string value, double size = 14, IBrush? color = null) => new() { Text = value, FontSize = size, Foreground = color ?? Foreground, VerticalAlignment = VerticalAlignment.Center };
     Button Button(string text, Action action, bool primary = false) { var b = new Button { Content = text, MinHeight = 40, Padding = new Thickness(14,8), CornerRadius = new CornerRadius(8), Background = primary ? Brush("#7136FF") : Panel, Foreground = primary ? Brushes.White : Foreground, BorderBrush = Brush(light ? "#E2DFFA" : "#2B304A"), BorderThickness = new Thickness(1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
+    void UpdateWindowInsets()
+    {
+        // Windows keeps resize borders outside the work area when maximized.
+        windowFrame.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : new Thickness(0);
+        windowFrame.CornerRadius = WindowState == WindowState.Maximized ? new CornerRadius(0) : new CornerRadius(8);
+    }
     Button IconButton(string glyph, string label, Action action, string? color = null)
     {
         var ink = color is null ? Foreground : Brush(color);
         object content = glyph;
-        var geometry = glyph switch { "×" => "M 3,3 L 15,15 M 15,3 L 3,15", "−" => "M 2,9 L 16,9", "□" => "M 3,3 L 15,3 L 15,15 L 3,15 Z", "+" => "M 9,2 L 9,16 M 2,9 L 16,9", _ => null };
+        var geometry = glyph switch { "×" => "M 3,3 L 15,15 M 15,3 L 3,15", "−" => "M 2,9 L 16,9", "□" => "M 3,3 L 15,3 L 15,15 L 3,15 Z", "+" => "M 9,2 L 9,16 M 2,9 L 16,9", "⚙" => "M 7,1 L 11,1 L 11.5,3 L 13,4 L 15,3.5 L 17,7 L 15.5,8.5 L 15.5,10 L 17,11 L 15,14.5 L 13,14 L 11.5,15 L 11,17 L 7,17 L 6.5,15 L 5,14 L 3,14.5 L 1,11 L 2.5,10 L 2.5,8.5 L 1,7 L 3,3.5 L 5,4 L 6.5,3 Z M 12,9 A 3,3 0 1 1 6,9 A 3,3 0 1 1 12,9", _ => null };
         if (geometry is not null) content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(geometry), Stroke = ink, StrokeThickness = 1.8, Width = 18, Height = 18, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var button = new Button { Content = content, Width = 42, Height = 34, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
+        var button = new Button { Content = content, Width = 42, Height = 34, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
+        button.Name = glyph switch { "+" => "NewTab", "⚙" => "SettingsButton", "×" => "WindowClose", "−" => "WindowMinimize", "□" => "WindowMaximize", _ => null };
         // A separate template keeps Fluent hover/pressed surfaces from adding a box.
-        button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center });
+        button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = owner.HorizontalContentAlignment, VerticalContentAlignment = owner.VerticalContentAlignment });
         button.Click += (_, _) => action(); ToolTip.SetTip(button, label); Avalonia.Automation.AutomationProperties.SetName(button, label); return button;
     }
     internal static bool IsTitleBarDragTarget(Visual? source)
@@ -105,9 +115,12 @@ public class MainWindow : Window
         foreach(var tab in vm.Tabs) {
             var active = tab == vm.Active;
             var row = new DockPanel();
-            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Width = 34; close.Height = 34; close.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
+            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Name = "TabClose"; close.Width = 24; close.Height = 34;
+            var closeIcon = (Avalonia.Controls.Shapes.Path)close.Content!; closeIcon.RenderTransform = new ScaleTransform(.5,.5); closeIcon.RenderTransformOrigin = RelativePoint.Center;
+            DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
             var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>{}); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 110; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = Foreground; caption.Padding = new Thickness(16,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
             caption.Tag = tab;
+            caption.HorizontalContentAlignment = HorizontalAlignment.Left;
             var surface = new Border { Name = "TabSurface", Child = row, CornerRadius = new CornerRadius(8,8,0,0), Background = active ? Surface : Panel, Margin = new Thickness(0,6,0,0), Height = 34 };
             EnableTabReordering(caption,surface,tab); tabs.Children.Add(surface);
         }

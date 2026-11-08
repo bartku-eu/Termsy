@@ -31,8 +31,21 @@ public class LayoutTests
             var row=Assert.IsType<DockPanel>(caption.Parent);
             var close=Assert.IsType<Button>(row.Children[0]);
             Assert.IsType<Avalonia.Controls.Shapes.Path>(close.Content);Assert.IsType<Border>(row.Parent);
+            Assert.Equal(Avalonia.Layout.HorizontalAlignment.Left,caption.HorizontalContentAlignment);
+            var scale=Assert.IsType<Avalonia.Media.ScaleTransform>(((Avalonia.Controls.Shapes.Path)close.Content!).RenderTransform);
+            Assert.Equal(.5,scale.ScaleX);Assert.Equal(.5,scale.ScaleY);
             var search=w.GetVisualDescendants().OfType<TextBox>().First();
             Assert.Equal(Avalonia.Layout.VerticalAlignment.Center,search.VerticalContentAlignment);
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void TitlebarButtonsShareTheSameVerticalCenter()
+    {
+        var w=new MainWindow(new Workspace(),new Store());w.Show();
+        try {
+            var buttons=w.GetVisualDescendants().OfType<Button>().Where(b=>new[]{"NewTab","SettingsButton","WindowClose","WindowMinimize","WindowMaximize"}.Contains(b.Name)).ToArray();
+            Assert.Equal(5,buttons.Length);
+            var centers=buttons.Select(b=>b.TranslatePoint(new Point(b.Bounds.Width/2,b.Bounds.Height/2),w)!.Value.Y).ToArray();
+            Assert.InRange(centers.Max()-centers.Min(),0,1);
         } finally {w.Close();}
     }
 }

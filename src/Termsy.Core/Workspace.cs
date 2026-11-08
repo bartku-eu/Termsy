@@ -18,6 +18,7 @@ public class Workspace : INotifyPropertyChanged
     public Workspace() { Active = Tabs[0]; }
     public void Select(Tab tab) { Active = tab; Changed(); }
     public void Add() { var tab = new Tab(); Tabs.Add(tab); Select(tab); }
+    public void MoveTab(Tab tab, int destination) { var source = Tabs.IndexOf(tab); if(source < 0 || destination < 0 || destination >= Tabs.Count || source == destination) return; Tabs.Move(source,destination); Changed(); }
     public void Close(Tab tab) { var index = Tabs.IndexOf(tab); if (index < 0) return; Tabs.Remove(tab); if (Tabs.Count == 0) Tabs.Add(new()); if (Active == tab) Active = Tabs[Math.Min(index,Tabs.Count-1)]; Changed(); }
     public void Navigate(string view) { Active.View = view; Changed(); }
     public void Connect(Host host) { Active.Host = host; Navigate("Terminal"); }

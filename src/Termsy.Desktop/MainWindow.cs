@@ -38,15 +38,19 @@ public class MainWindow : Window
     Button Button(string text, Action action, bool primary = false) { var b = new Button { Content = text, MinHeight = 40, Padding = new Thickness(14,8), CornerRadius = new CornerRadius(8), Background = primary ? Brush("#7136FF") : Panel, Foreground = primary ? Brushes.White : Foreground, BorderBrush = Brush(light ? "#E2DFFA" : "#2B304A"), BorderThickness = new Thickness(1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
     Button IconButton(string glyph, string label, Action action, string? color = null)
     {
-        var button = new Button { Content = glyph, Width = 38, Height = 38, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = color is null ? Foreground : Brush(color), FontSize = 19 };
+        var ink = color is null ? Foreground : Brush(color);
+        object content = glyph;
+        var geometry = glyph switch { "×" => "M 3,3 L 15,15 M 15,3 L 3,15", "−" => "M 2,9 L 16,9", "□" => "M 3,3 L 15,3 L 15,15 L 3,15 Z", "+" => "M 9,2 L 9,16 M 2,9 L 16,9", _ => null };
+        if (geometry is not null) content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(geometry), Stroke = ink, StrokeThickness = 1.8, Width = 18, Height = 18, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var button = new Button { Content = content, Width = 42, Height = 42, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
         // A separate template keeps Fluent hover/pressed surfaces from adding a box.
-        button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Content = owner.Content, Foreground = owner.Foreground, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center });
+        button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center });
         button.Click += (_, _) => action(); ToolTip.SetTip(button, label); Avalonia.Automation.AutomationProperties.SetName(button, label); return button;
     }
     internal static bool IsTitleBarDragTarget(Visual? source)
     {
         for (var node = source; node is not null; node = node.GetVisualParent())
-            if (node is Button button) return button.Name == "TabCaption";
+            if (node is Button || node is Border { Name: "TabSurface" }) return false;
         return true;
     }
     void EnableTitleBarDragging(Control bar)
@@ -54,10 +58,31 @@ public class MainWindow : Window
         bar.AddHandler(PointerPressedEvent, (_, e) => {
             if (!e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed || !IsTitleBarDragTarget(e.Source as Visual)) return;
             if (e.ClickCount == 2) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; e.Handled = true; return; }
-            var caption = (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault(b => b.Name == "TabCaption");
             BeginMoveDrag(e); e.Handled = true;
-            if (caption?.Tag is Tab tab && vm.Active != tab) vm.Select(tab);
         }, RoutingStrategies.Tunnel, true);
+    }
+    void EnableTabReordering(Button caption, Border surface, Tab tab)
+    {
+        Point? start = null; bool dragging = false;
+        caption.AddHandler(PointerPressedEvent, (_, e) => {
+            if (!e.GetCurrentPoint(caption).Properties.IsLeftButtonPressed) return;
+            start = e.GetPosition(tabs); dragging = false; e.Pointer.Capture(caption); e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        caption.PointerMoved += (_, e) => {
+            if (start is not {} origin) return;
+            var dx = e.GetPosition(tabs).X - origin.X;
+            if (Math.Abs(dx) > 6) dragging = true;
+            if (dragging) { surface.RenderTransform = new TranslateTransform(dx,0); surface.Opacity = .8; surface.ZIndex = 10; }
+        };
+        caption.AddHandler(PointerReleasedEvent, (_, e) => {
+            if (start is null) return;
+            var x = e.GetPosition(tabs).X;
+            var destination = tabs.Children.OfType<Border>().Select((b,i) => (Index:i, Distance:Math.Abs(b.Bounds.Center.X-x))).OrderBy(p=>p.Distance).First().Index;
+            var moved = dragging; start = null; dragging = false;
+            surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = 0; e.Pointer.Capture(null); e.Handled = true;
+            if (moved) vm.MoveTab(tab,destination); else vm.Select(tab);
+        }, RoutingStrategies.Tunnel);
+        caption.PointerCaptureLost += (_, _) => { start = null; dragging = false; surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = 0; };
     }
     StackPanel Stack(params Control[] children) { var p = new StackPanel { Spacing = 14 }; foreach(var c in children) p.Children.Add(c); return p; }
     Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(light ? "#E5E3F4" : "#272B42") };
@@ -67,18 +92,19 @@ public class MainWindow : Window
         light = ActualThemeVariant == ThemeVariant.Light;
         Background = Brush(light ? "#F6F6FF" : "#0D1020"); Foreground = Brush(light ? "#171735" : "#F4F3FF");
         root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        var bar = new DockPanel { Height = 54, Background = Panel, LastChildFill = true };
-        var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4) };
+        var bar = new DockPanel { Height = 54, Background = Brush(light ? "#E8E8F5" : "#080C18"), LastChildFill = true };
+        var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, Margin = new Thickness(4,0), VerticalAlignment = VerticalAlignment.Center };
         chrome.Children.Add(IconButton("⚙",L("Settings"),()=>vm.Navigate("Settings"))); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
         DockPanel.SetDock(chrome,Dock.Right); bar.Children.Add(chrome);
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(14,0,18,0) }; brand.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico"))), Width = 26, Height = 26 }); var brandText = Text("Termsy",15); brandText.FontWeight = FontWeight.Bold; brand.Children.Add(brandText); DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
         foreach(var tab in vm.Tabs) {
             var active = tab == vm.Active;
             var row = new DockPanel();
-            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Foreground = active ? Brushes.White : Muted; DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
-            var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>vm.Select(tab)); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 84; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = active ? Brushes.White : Foreground; caption.Padding = new Thickness(14,0,8,0); row.Children.Add(caption);
+            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Width = 34; close.Height = 42; close.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
+            var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>{}); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 110; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = Foreground; caption.Padding = new Thickness(16,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
             caption.Tag = tab;
-            tabs.Children.Add(new Border { Child = row, CornerRadius = new CornerRadius(9), Background = active ? Brush("#7136FF") : Brushes.Transparent, Margin = new Thickness(0,7), Height = 40 });
+            var surface = new Border { Name = "TabSurface", Child = row, CornerRadius = new CornerRadius(10,10,0,0), Background = active ? Background : Panel, Margin = new Thickness(0,8,0,0), Height = 46 };
+            EnableTabReordering(caption,surface,tab); tabs.Children.Add(surface);
         }
         tabs.Children.Add(IconButton("+",L("NewTab"),vm.Add));
         var tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };

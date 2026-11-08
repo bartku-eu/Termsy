@@ -6,6 +6,8 @@ namespace Termsy.Desktop;
 
 public sealed class TransientScrollViewer : ScrollViewer
 {
+    // Derived controls must explicitly use the base Fluent template.
+    protected override Type StyleKeyOverride => typeof(ScrollViewer);
     readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromMilliseconds(750) };
     public TransientScrollViewer()
     {
@@ -15,5 +17,5 @@ public sealed class TransientScrollViewer : ScrollViewer
         DetachedFromVisualTree += (_, _) => idle.Stop();
     }
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); SetBars(false); }
-    void SetBars(bool visible) { foreach (var bar in this.GetVisualDescendants().OfType<ScrollBar>()) { bar.Opacity = visible ? 1 : 0; bar.IsHitTestVisible = visible; } }
+    void SetBars(bool visible) { foreach (var bar in this.GetVisualDescendants().OfType<ScrollBar>().Where(b => b.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault() == this)) { bar.Opacity = visible ? 1 : 0; bar.IsHitTestVisible = visible; } }
 }

@@ -1,0 +1,51 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Termsy.Core;
+using Termsy.Desktop;
+using Xunit;
+namespace Termsy.Tests;
+public class InteractionTests
+{
+    class Store : IPreferencesStore { public Preferences Load()=>new(); public void Save(Preferences value){} }
+    [AvaloniaFact] public void DraggingCaptionReordersTabsAndClickSelects()
+    {
+        var vm=new Workspace();var first=vm.Active;vm.Add();var second=vm.Active;
+        var w=new MainWindow(vm,new Store());w.Show();
+        try {
+            var captions=w.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="TabCaption").ToArray();
+            var from=captions[0].TranslatePoint(new Point(30,20),w)!.Value;
+            var to=captions[1].TranslatePoint(new Point(60,20),w)!.Value;
+            w.MouseDown(from,MouseButton.Left);w.MouseMove(to,RawInputModifiers.LeftMouseButton);w.MouseUp(to,MouseButton.Left);Dispatcher.UIThread.RunJobs();
+            Assert.Same(second,vm.Tabs[0]);Assert.Same(first,vm.Tabs[1]);Assert.Same(second,vm.Active);
+            captions=w.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="TabCaption").ToArray();
+            var point=captions[1].TranslatePoint(new Point(25,20),w)!.Value;
+            w.MouseDown(point,MouseButton.Left);w.MouseUp(point,MouseButton.Left);Dispatcher.UIThread.RunJobs();Assert.Same(first,vm.Active);
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void WheelMovesPageInBothDirectionsAndShowsScrollbar()
+    {
+        var w=new MainWindow(new Workspace(),new Store()) {Width=760,Height=560};w.Show();
+        try {
+            var scroll=w.GetVisualDescendants().OfType<TransientScrollViewer>().Single();
+            Assert.True(scroll.Extent.Height>scroll.Viewport.Height);
+            var bar=scroll.GetVisualDescendants().OfType<ScrollBar>().Single(b=>b.Orientation==Avalonia.Layout.Orientation.Vertical && b.GetVisualAncestors().OfType<ScrollViewer>().First()==scroll);
+            Assert.Equal(0,bar.Opacity);
+            w.MouseWheel(new Point(450,420),new Vector(0,-3));Dispatcher.UIThread.RunJobs();
+            Assert.True(scroll.Offset.Y>0);Assert.Equal(1,bar.Opacity);
+            var offset=scroll.Offset.Y;
+            w.MouseWheel(new Point(450,420),new Vector(0,3));Dispatcher.UIThread.RunJobs();Assert.True(scroll.Offset.Y<offset);
+        } finally {w.Close();}
+    }
+    [Fact] public void ReorderKeepsTabIdentityAndActiveSession()
+    {
+        var vm=new Workspace();var first=vm.Active;vm.Connect(vm.Hosts[0]);vm.Add();var active=vm.Active;vm.MoveTab(first,1);
+        Assert.Same(first,vm.Tabs[1]);Assert.Same(active,vm.Active);Assert.Equal("Terminal",first.View);
+        vm.MoveTab(first,-1);Assert.Same(first,vm.Tabs[1]);
+    }
+}

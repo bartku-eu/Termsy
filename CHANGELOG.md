@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-preview.3
+
+- Przeciąganie kart zmienia ich kolejność; okno przesuwa się wyłącznie za belkę poza kartami i przyciskami.
+- Karty z zaokrągleniem tylko u góry, dochodzące do treści; aktywna karta ma kolor tła okna.
+- Większe, rysowane wektorowo i wycentrowane ikony okna oraz zamykania karty.
+- Naprawiony szablon widoku przewijania, rolka góra/dół i pojawianie się pasków podczas przewijania.
+- 26 testów, w tym symulowane przeciąganie, wybór karty i przewijanie rolką.
+
 ## 0.1.0-preview.2
 
 - Przeciąganie za wolną powierzchnię belki i tytuły kart; dwuklik maksymalizuje/przywraca.

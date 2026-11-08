@@ -1,5 +1,13 @@
 # Postęp
 
+## Poprawki prototypu · 0.1.0-preview.3
+
+Przeciąganie kart służy teraz do zmiany kolejności bez zmiany aktywnej sesji. Kliknięcie wybiera kartę. Kontrolki i całe powierzchnie kart są wyłączone z obszaru przesuwania okna. Karty dochodzą do treści i mają tylko górne zaokrąglenia, aktywna karta przyjmuje tło okna. Ikony okna i zamykania karty są wektorowe i centrowane geometrycznie.
+
+Przyczyną niedziałającej rolki był brak StyleKeyOverride w klasie pochodnej ScrollViewer: brak właściwego szablonu Fluent. Naprawiono szablon oraz ograniczono pokazywanie pasków do bieżącego widoku przewijania, bez zmieniania pasków zagnieżdżonych kontrolek.
+
+26/26 testów zaliczonych. Nowe testy generują zdarzenia myszy: przeciągnięcie zmienia kolejność, kliknięcie wybiera kartę, rolka przesuwa treść w obie strony i pokazuje pionowy pasek. W działającym oknie Windows 11 obejrzano nowy wygląd, dodano kartę, przeciągnięto aktywną kartę w lewo i potwierdzono nową kolejność; przewinięto dashboard rolką i zaobserwowano pionowy pasek. Ograniczenia platformowe i blokada publikacji z poprzednich raportów pozostają aktualne.
+
 ## Poprawki prototypu · 0.1.0-preview.2
 
 Poprawiono przeciąganie belki, zintegrowano zamykanie wewnątrz kart, usunięto ramki i tła z ustawień i kontrolek okna (ikony: minimalizuj niebieska, maksymalizuj zielona, zamknij czerwona). Kafelki ulubionych mają 14 px odstępu, równą elastyczną szerokość i zmienną liczbę kolumn. Wyszukiwarka centruje tekst pionowo. Paski przewijania są schowane w spoczynku i znikają 750 ms po ostatniej zmianie pozycji. Dodano ikonę w belce; plik .ico jest osadzany także w EXE.

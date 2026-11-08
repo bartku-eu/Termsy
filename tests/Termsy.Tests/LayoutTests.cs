@@ -30,7 +30,7 @@ public class LayoutTests
             var caption=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabCaption");
             var row=Assert.IsType<DockPanel>(caption.Parent);
             var close=Assert.IsType<Button>(row.Children[0]);
-            Assert.Equal("×",close.Content);Assert.IsType<Border>(row.Parent);
+            Assert.IsType<Avalonia.Controls.Shapes.Path>(close.Content);Assert.IsType<Border>(row.Parent);
             var search=w.GetVisualDescendants().OfType<TextBox>().First();
             Assert.Equal(Avalonia.Layout.VerticalAlignment.Center,search.VerticalContentAlignment);
         } finally {w.Close();}

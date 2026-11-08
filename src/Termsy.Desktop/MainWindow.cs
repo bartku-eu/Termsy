@@ -56,14 +56,25 @@ public class MainWindow : Window
         if (geometry is not null) content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(geometry), Stroke = ink, StrokeThickness = 1.8, Width = 18, Height = 18, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var button = new Button { Content = content, Width = 42, Height = 34, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
         button.Name = glyph switch { "+" => "NewTab", "⚙" => "SettingsButton", "×" => "WindowClose", "−" => "WindowMinimize", "□" => "WindowMaximize", _ => null };
-        // A separate template keeps Fluent hover/pressed surfaces from adding a box.
-        button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = owner.HorizontalContentAlignment, VerticalContentAlignment = owner.VerticalContentAlignment });
+        button.Template = new FuncControlTemplate<Button>((owner, _) => {
+            var highlight = new Border { Name = "IconHighlight", CornerRadius = new CornerRadius(5), Margin = new Thickness(2), Background = Brushes.Transparent,
+                Child = new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = owner.HorizontalContentAlignment, VerticalContentAlignment = owner.VerticalContentAlignment } };
+            void UpdateHighlight()
+            {
+                var close = owner.Name == "WindowClose";
+                highlight.Background = owner.Name == "TabCaption" ? Brushes.Transparent : owner.IsPressed
+                    ? Brush(close ? "#66F36678" : "#509970FF")
+                    : owner.IsPointerOver ? Brush(close ? "#3DF36678" : light ? "#269970FF" : "#339970FF") : Brushes.Transparent;
+            }
+            owner.PropertyChanged += (_, e) => { if (e.Property == IsPointerOverProperty || e.Property == Avalonia.Controls.Button.IsPressedProperty) UpdateHighlight(); };
+            UpdateHighlight(); return highlight;
+        });
         button.Click += (_, _) => action(); ToolTip.SetTip(button, label); Avalonia.Automation.AutomationProperties.SetName(button, label); return button;
     }
     internal static bool IsTitleBarDragTarget(Visual? source)
     {
         for (var node = source; node is not null; node = node.GetVisualParent())
-            if (node is Button || node is Border { Name: "TabSurface" }) return false;
+            if (node is Button || node is TabSurface) return false;
         return true;
     }
     void EnableTitleBarDragging(Control bar)
@@ -74,7 +85,7 @@ public class MainWindow : Window
             BeginMoveDrag(e); e.Handled = true;
         }, RoutingStrategies.Tunnel, true);
     }
-    void EnableTabReordering(Button caption, Border surface, Tab tab)
+    void EnableTabReordering(Button caption, TabSurface surface, Tab tab)
     {
         Point? start = null; bool dragging = false;
         caption.AddHandler(PointerPressedEvent, (_, e) => {
@@ -90,12 +101,12 @@ public class MainWindow : Window
         caption.AddHandler(PointerReleasedEvent, (_, e) => {
             if (start is null) return;
             var x = e.GetPosition(tabs).X;
-            var destination = tabs.Children.OfType<Border>().Select((b,i) => (Index:i, Distance:Math.Abs(b.Bounds.Center.X-x))).OrderBy(p=>p.Distance).First().Index;
+            var destination = tabs.Children.OfType<TabSurface>().Select((b,i) => (Index:i, Distance:Math.Abs(b.Bounds.Center.X-x))).OrderBy(p=>p.Distance).First().Index;
             var moved = dragging; start = null; dragging = false;
-            surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = 0; e.Pointer.Capture(null); e.Handled = true;
+            surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = tab == vm.Active ? 1 : 0; e.Pointer.Capture(null); e.Handled = true;
             if (moved) vm.MoveTab(tab,destination); else vm.Select(tab);
         }, RoutingStrategies.Tunnel);
-        caption.PointerCaptureLost += (_, _) => { start = null; dragging = false; surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = 0; };
+        caption.PointerCaptureLost += (_, _) => { start = null; dragging = false; surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = tab == vm.Active ? 1 : 0; };
     }
     StackPanel Stack(params Control[] children) { var p = new StackPanel { Spacing = 14 }; foreach(var c in children) p.Children.Add(c); return p; }
     Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(light ? "#E5E3F4" : "#272B42") };
@@ -106,7 +117,7 @@ public class MainWindow : Window
         Background = Brushes.Transparent; TransparencyBackgroundFallback = Surface; body.Background = Surface;
         windowFrame.BorderBrush = Brush(light ? "#9F8ACB" : "#65538E");
         Foreground = Brush(light ? "#171735" : "#F4F3FF");
-        root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(8,0) };
         var bar = new DockPanel { Name = "TitleBar", Height = 40, Background = Brush(light ? "#CDE4DDF5" : "#CD211831"), LastChildFill = true };
         var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, Margin = new Thickness(4,0), VerticalAlignment = VerticalAlignment.Center };
         chrome.Children.Add(IconButton("⚙",L("Settings"),()=>vm.Navigate("Settings"))); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
@@ -121,7 +132,7 @@ public class MainWindow : Window
             var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>{}); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 110; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = Foreground; caption.Padding = new Thickness(16,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
             caption.Tag = tab;
             caption.HorizontalContentAlignment = HorizontalAlignment.Left;
-            var surface = new Border { Name = "TabSurface", Child = row, CornerRadius = new CornerRadius(8,8,0,0), Background = active ? Surface : Panel, Margin = new Thickness(0,6,0,0), Height = 34 };
+            var surface = new TabSurface { Name = "TabSurface", IsActive = active, ZIndex = active ? 1 : 0, Child = row, CornerRadius = new CornerRadius(8,8,0,0), Background = active ? Surface : Panel, Margin = new Thickness(0,6,0,0), Height = 34 };
             EnableTabReordering(caption,surface,tab); tabs.Children.Add(surface);
         }
         tabs.Children.Add(IconButton("+",L("NewTab"),vm.Add));

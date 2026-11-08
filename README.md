@@ -1,4 +1,4 @@
-# Termsy · 0.1.0-preview.5
+# Termsy · 0.1.0-preview.6
 
 Wielokartowy klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 1: demonstracyjny prototyp interfejsu**, bez transportu SSH. Hosty i historia są przykładowe, przechowywane tylko w pamięci. Hasła nie są zapisywane ani używane. Agent SSH jest niedostępny.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-preview.6
+
+- Subtelne fioletowe podświetlenie ikon belki i zamknięcia karty po najechaniu; zamknięcie okna podświetla się na czerwono. Mocniejszy efekt przy wciśnięciu.
+- Wklęsłe dolne łuki aktywnej karty, płynnie łączące ją z obszarem treści, jak w Edge.
+
 ## 0.1.0-preview.5
 
 - Tytuły kart wyrównane do lewej; ikona zamknięcia karty zmniejszona o 50%.

@@ -30,7 +30,7 @@ public class LayoutTests
             var caption=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabCaption");
             var row=Assert.IsType<DockPanel>(caption.Parent);
             var close=Assert.IsType<Button>(row.Children[0]);
-            Assert.IsType<Avalonia.Controls.Shapes.Path>(close.Content);Assert.IsType<Border>(row.Parent);
+            Assert.IsType<Avalonia.Controls.Shapes.Path>(close.Content);Assert.True(Assert.IsType<TabSurface>(row.Parent).IsActive);
             Assert.Equal(Avalonia.Layout.HorizontalAlignment.Left,caption.HorizontalContentAlignment);
             var scale=Assert.IsType<Avalonia.Media.ScaleTransform>(((Avalonia.Controls.Shapes.Path)close.Content!).RenderTransform);
             Assert.Equal(.5,scale.ScaleX);Assert.Equal(.5,scale.ScaleY);

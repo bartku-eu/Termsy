@@ -13,6 +13,23 @@ namespace Termsy.Tests;
 public class InteractionTests
 {
     class Store : IPreferencesStore { public Preferences Load()=>new(); public void Save(Preferences value){} }
+    [AvaloniaFact] public void TitlebarIconsHighlightOnHoverAndResetOnLeave()
+    {
+        var w=new MainWindow(new Workspace(),new Store());w.Show();
+        try {
+            foreach(var name in new[]{"NewTab","SettingsButton","WindowClose","WindowMinimize","WindowMaximize","TabClose"})
+            {
+                var button=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name==name);
+                var highlight=button.GetVisualDescendants().OfType<Border>().Single(b=>b.Name=="IconHighlight");
+                var point=button.TranslatePoint(new Point(button.Bounds.Width/2,button.Bounds.Height/2),w)!.Value;
+                w.MouseMove(point);Dispatcher.UIThread.RunJobs();
+                Assert.True(button.IsPointerOver);
+                Assert.True(((Avalonia.Media.ISolidColorBrush)highlight.Background!).Color.A>0);
+                w.MouseMove(new Point(600,200));Dispatcher.UIThread.RunJobs();
+                Assert.Equal(0,((Avalonia.Media.ISolidColorBrush)highlight.Background!).Color.A);
+            }
+        } finally {w.Close();}
+    }
     [AvaloniaFact] public void DraggingCaptionReordersTabsAndClickSelects()
     {
         var vm=new Workspace();var first=vm.Active;vm.Add();var second=vm.Active;

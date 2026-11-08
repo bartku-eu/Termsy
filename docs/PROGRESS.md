@@ -1,5 +1,11 @@
 # Postęp
 
+## Poprawki prototypu · 0.1.0-preview.6
+
+Ikony belki (nowa karta, ustawienia, minimalizacja, maksymalizacja i zamknięcie), a także zamykanie kart mają podświetlenie po najechaniu i mocniejsze przy wciśnięciu. Standardowo tło jest przezroczyste; hover jest fioletowy, dla zamknięcia okna czerwony. Nowy kształt aktywnej karty ma wklęsłe dolne łuki o promieniu 8 px. Łuki są rysowane w kolorze treści, ponad sąsiadującymi kartami i z zapasem miejsca dla pierwszej karty.
+
+Obejrzano dolne łuki i czerwony hover zamknięcia w działającym oknie Windows 11. Dodano test najechania i opuszczenia wszystkich sześciu rodzajów ikon; zachowano testy przeciągania, wyboru kart, wspólnej osi i przewijania. Publikacja GitHub oraz testy Linux i pełnej macierzy DPI nadal pozostają otwarte.
+
 ## Poprawki prototypu · 0.1.0-preview.5
 
 Tytuły kart wyrównane do lewej. Symbol zamknięcia ma skalę 50%, z pozostawionym wygodniejszym obszarem kliknięcia. Przycisk dodawania karty i wszystkie kontrolki po prawej mają wspólną oś; zębatka jest wektorowa, niezależna od metryki czcionki. Ramka okna uwzględnia OffScreenMargin przy maksymalizacji i zeruje zaokrąglenia; ponownie aktualizuje się przy zmianie stanu, położenia i skali.

@@ -12,6 +12,12 @@ Ograniczenia względem makiety: uproszczone ikony i styl kart, brak rzeczywistyc
 
 Nie przeprowadzono pełnej macierzy DPI 100–200%, dotyku, małych ekranów ani testów Linux. Przeciąganie belki obsługiwane przez Avalonia BeginMoveDrag; zmiana rozmiaru używa mechanizmu okna platformy. Pełne testy dotyku wymagają urządzenia. Preferencje mają atomowy zapis, ale nie ma jeszcze migracji hostów ani magazynu sekretów.
 
+## Końcowa weryfikacja
+
+18/18 testów zaliczonych: 14 testów logiki oraz 4 testy Avalonia Headless obejmujące ponowną nawigację wszystkich widoków, karty, motywy Light/Dark/System i języki PL/EN przy 760×560. Build bez błędów i ostrzeżeń. Wizualnie obejrzano dashboard jasny oraz ustawienia jasne i ciemne na Windows 11 (build 26200); zmiana motywu i nawigacja działają po poprawce. Nie oznacza to pełnego audytu wszystkich ekranów ani DPI.
+
+Push do baciany/Termsy został odrzucony przez automatyczną kontrolę uprawnień: wymagana jest bezpośrednia zgoda użytkownika na eksport źródeł i grafik do tego repozytorium. Commit i paczka pozostają lokalnie; CI nie zostało uruchomione.
+
 ## Kolejność dalszych etapów
 
 1. Ocena wyglądu i poprawki po uwagach użytkownika — bez SSH.

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Termsy.Core/Termsy.Core.csproj" />
+    <Project Path="src/Termsy.Desktop/Termsy.Desktop.csproj" />
+    <Project Path="src/Termsy.Infrastructure/Termsy.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Termsy.Tests/Termsy.Tests.csproj" />
+  </Folder>
+</Solution>

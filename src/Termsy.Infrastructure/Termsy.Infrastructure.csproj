@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../Termsy.Core/Termsy.Core.csproj" /></ItemGroup></Project>

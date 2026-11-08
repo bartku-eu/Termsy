@@ -1,0 +1,126 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using System.Text.Json;
+using Termsy.Core;
+namespace Termsy.Desktop;
+public class MainWindow : Window
+{
+    readonly Workspace vm; readonly IPreferencesStore store; Preferences prefs;
+    Dictionary<string,string[]> strings;
+    readonly DockPanel root = new(); StackPanel tabs = new() { Orientation = Orientation.Horizontal, Spacing = 5 };
+    readonly ContentControl body = new(); Host? editing; bool light;
+    IBrush Panel => Brush(light ? "#FFFFFF" : "#141828"); IBrush Muted => Brush(light ? "#676B8C" : "#A7ACCD");
+    static IBrush Brush(string color) => Avalonia.Media.Brush.Parse(color);
+    string L(string key) => strings.TryGetValue(key,out var values) ? values[prefs.Language == "en" ? 1 : 0] : key;
+    public MainWindow(Workspace workspace, IPreferencesStore preferences)
+    {
+        vm = workspace; store = preferences; prefs = store.Load(); DataContext = vm;
+        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("Termsy.Desktop.Resources.Strings.json")!;
+        strings = JsonSerializer.Deserialize<Dictionary<string,string[]>>(stream)!;
+        Title = "Termsy · UI Preview"; FontFamily = new FontFamily("Segoe UI, DejaVu Sans"); Width = 1120; Height = 790; MinWidth = 760; MinHeight = 560;
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico")));
+        ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 52;
+        Content = root; vm.PropertyChanged += (_,_) => Render(); ActualThemeVariantChanged += (_,_) => Render();
+        KeyDown += (_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T) vm.Add(); if(e.Key == Key.W) vm.Close(vm.Active); if(e.Key == Key.Tab) vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]); } };
+        Render();
+    }
+    TextBlock Text(string value, double size = 14, IBrush? color = null) => new() { Text = value, FontSize = size, Foreground = color ?? Foreground, VerticalAlignment = VerticalAlignment.Center };
+    Button Button(string text, Action action, bool primary = false) { var b = new Button { Content = text, MinHeight = 40, Padding = new Thickness(14,8), CornerRadius = new CornerRadius(8), Background = primary ? Brush("#7136FF") : Panel, Foreground = primary ? Brushes.White : Foreground, BorderBrush = Brush(light ? "#E2DFFA" : "#2B304A"), BorderThickness = new Thickness(1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
+    StackPanel Stack(params Control[] children) { var p = new StackPanel { Spacing = 14 }; foreach(var c in children) p.Children.Add(c); return p; }
+    Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(light ? "#E5E3F4" : "#272B42") };
+    void Render()
+    {
+        RequestedThemeVariant = prefs.Theme switch { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
+        light = ActualThemeVariant == ThemeVariant.Light;
+        Background = Brush(light ? "#F6F6FF" : "#0D1020"); Foreground = Brush(light ? "#171735" : "#F4F3FF");
+        root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        var bar = new DockPanel { Height = 54, Background = Panel, LastChildFill = true };
+        var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4) };
+        chrome.Children.Add(Button("⚙",()=>vm.Navigate("Settings"))); chrome.Children.Add(Button("−",()=>WindowState = WindowState.Minimized)); chrome.Children.Add(Button("□",()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized)); chrome.Children.Add(Button("×",Close));
+        DockPanel.SetDock(chrome,Dock.Right); bar.Children.Add(chrome);
+        var brand = Text("  ›_   Termsy  ",15); brand.FontWeight = FontWeight.Bold; DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
+        foreach(var tab in vm.Tabs) { var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(Button(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),()=>vm.Select(tab),tab == vm.Active)); row.Children.Add(Button("×",()=>vm.Close(tab))); tabs.Children.Add(row); }
+        tabs.Children.Add(Button("+",vm.Add));
+        var tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        bar.Children.Add(tabScroll); bar.PointerPressed += (_,e)=> { if(e.Source == bar || e.Source == brand) BeginMoveDrag(e); };
+        DockPanel.SetDock(bar,Dock.Top); root.Children.Add(bar);
+        var demo = Text(L("Demo"),11,Muted); demo.Margin = new Thickness(22,8); DockPanel.SetDock(demo,Dock.Bottom); root.Children.Add(demo);
+        body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>Terminal(), _=>Home() };
+        root.Children.Add(body);
+    }
+    Control Page(Control child) => new ScrollViewer { Content = new Border { Padding = new Thickness(30,24), Child = child }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+    Control SearchBar(Action<string> changed)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 14 };
+        var search = new TextBox { Watermark = L("Search"), MinHeight = 44, CornerRadius = new CornerRadius(8) };
+        search.TextChanged += (_,_)=>changed(search.Text ?? ""); grid.Children.Add(search);
+        var add = Button("+  " + L("New"),()=> { editing = null; vm.Navigate("Form"); },true); Grid.SetColumn(add,1); grid.Children.Add(add); return grid;
+    }
+    Control Home()
+    {
+        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.png"))), Width = 94, Height = 94 };
+        var title = Text("Termsy",38); title.FontWeight = FontWeight.Bold;
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 }; heading.Children.Add(logo); heading.Children.Add(Stack(title,Text(L("Tagline"),17,Muted)));
+        var favorites = new WrapPanel { Orientation = Orientation.Horizontal }; var recent = new StackPanel { Spacing = 8 };
+        void Filter(string query) { favorites.Children.Clear(); recent.Children.Clear(); foreach(var host in vm.Search(query).Where(h=>h.Favorite)) favorites.Children.Add(HostCard(host)); foreach(var host in vm.Search(query).Reverse()) recent.Children.Add(HostRow(host,false)); }
+        Filter("");
+        return Page(Stack(heading,SearchBar(Filter),Card(Stack(Section("Favorites"),favorites)),Card(Stack(Section("Recent"),recent))));
+    }
+    Control Section(string key) { var p = new DockPanel(); var all = Button(L("SeeAll"),()=>vm.Navigate("Hosts")); DockPanel.SetDock(all,Dock.Right); p.Children.Add(all); p.Children.Add(Text(L(key),18)); return p; }
+    Control HostCard(Host h)
+    {
+        var p = new StackPanel { Width = 258, Spacing = 10, Margin = new Thickness(0,0,10,10) };
+        var top = new DockPanel(); var star = Button("★",()=>Toggle(h)); star.Foreground = Brush("#FFBF3F"); DockPanel.SetDock(star,Dock.Right); top.Children.Add(star); top.Children.Add(Text("▤   " + h.Name,16)); p.Children.Add(top); p.Children.Add(Text(h.Address,14,Muted)); p.Children.Add(Button("SSH  →",()=>vm.Connect(h))); return Card(p,14);
+    }
+    void Toggle(Host h) { var i = vm.Hosts.IndexOf(h); vm.Hosts[i] = h with { Favorite = !h.Favorite }; Render(); }
+    Control HostRow(Host h,bool actions)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
+        grid.Children.Add(Button("▤   " + h.Name + "     ·     " + h.Address + (actions ? "     ·     " + h.User + ":" + h.Port : ""),()=>vm.Connect(h)));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 }; buttons.Children.Add(Button(h.Favorite ? "★" : "☆",()=>Toggle(h)));
+        if(actions) { var menu = new ContextMenu(); foreach(var key in new[]{"Connect","Edit","Duplicate","Delete"}) { var item = new MenuItem { Header = L(key) }; item.Click += async (_,_) => { if(key == "Connect") vm.Connect(h); if(key == "Edit") { editing=h; vm.Navigate("Form"); } if(key=="Duplicate") { vm.Hosts.Add(h with {Name=h.Name+" (2)"}); Render(); } if(key=="Delete") { var dialog = new Window { Title=L("Delete"), Width=390, Height=180, WindowStartupLocation=WindowStartupLocation.CenterOwner, CanResize=false }; var yes=Button(L("Delete"),()=>dialog.Close(true),true); var no=Button(L("Cancel"),()=>dialog.Close(false)); dialog.Content = new Border { Padding=new Thickness(22), Child=Stack(Text(L("Confirm")),yes,no) }; if(await dialog.ShowDialog<bool>(this)) {vm.Hosts.Remove(h); Render();} } }; menu.Items.Add(item); } var more=Button("⋯",()=>{}); more.Click += (_,_)=>menu.Open(more); buttons.Children.Add(more); }
+        Grid.SetColumn(buttons,1); grid.Children.Add(buttons); return grid;
+    }
+    Control Hosts()
+    {
+        var rows = new StackPanel { Spacing=8 }; bool ascending=true; string query="";
+        void Filter() { rows.Children.Clear(); var hosts=vm.Search(query); hosts=ascending ? hosts.OrderBy(h=>h.Name) : hosts.OrderByDescending(h=>h.Name); foreach(var h in hosts) rows.Children.Add(HostRow(h,true)); if(!rows.Children.Any()) rows.Children.Add(Text(L("Empty"),16,Muted)); }
+        Filter(); return Page(Stack(Button("←  " + L("Home"),()=>vm.Navigate("Home")),Text(L("Hosts"),28),SearchBar(q=>{query=q;Filter();}),Button(L("Sort"),()=>{ascending=!ascending;Filter();}),rows));
+    }
+    Control Form()
+    {
+        TextBox Field(string? value,string key) => new() { Text=value, Watermark=L(key), MinHeight=42 };
+        var name=Field(editing?.Name,"Name"); var address=Field(editing?.Address,"Address"); var user=Field(editing?.User,"User"); var port=Field((editing?.Port??22).ToString(),"Port");
+        var auth=new ComboBox { ItemsSource=new[]{L("Password"),L("Key")}, SelectedIndex=editing?.Auth=="Key" ? 1 : 0, HorizontalAlignment=HorizontalAlignment.Stretch };
+        var secret=Field("","Password"); secret.PasswordChar='●'; var key=Field("","KeyPath"); key.IsVisible=auth.SelectedIndex==1; secret.IsVisible=!key.IsVisible; auth.SelectionChanged+=(_,_)=>{key.IsVisible=auth.SelectedIndex==1;secret.IsVisible=!key.IsVisible;};
+        var fav=new CheckBox { Content=L("AddFavorite"), IsChecked=editing?.Favorite??false }; var error=Text("",14,Brush("#FF647E"));
+        var save=Button(L("Save"),()=> { if(!Workspace.Valid(name.Text??"",address.Text??"",user.Text??"",port.Text??"")) {error.Text=L("Invalid");return;} var h=new Host(name.Text!.Trim(),address.Text!.Trim(),user.Text!.Trim(),int.Parse(port.Text!),fav.IsChecked==true,auth.SelectedIndex==1 ? "Key":"Password"); if(editing is null) vm.Hosts.Add(h); else vm.Hosts[vm.Hosts.IndexOf(editing)]=h; secret.Text=""; vm.Navigate("Home"); },true);
+        var actions=new StackPanel {Orientation=Orientation.Horizontal,Spacing=12,HorizontalAlignment=HorizontalAlignment.Right};actions.Children.Add(Button(L("Cancel"),()=>vm.Navigate("Home")));actions.Children.Add(save);
+        var content=Stack(Text(L("Form"),28),Text(L("Name")),name,Text(L("Address")),address,Text(L("Port")),port,Text(L("User")),user,Text(L("Auth")),auth,secret,key,Text(L("AgentUnavailable"),12,Muted),fav,error,actions);
+        return Page(new Border { MaxWidth=660, HorizontalAlignment=HorizontalAlignment.Center, Child=Card(content,24) });
+    }
+    Control Settings()
+    {
+        void Update(Preferences value) { prefs=value; try {store.Save(prefs);} catch(Exception e) when(e is IOException or UnauthorizedAccessException) { Title=L("SaveError"); } Render(); }
+        var themes=new StackPanel {Orientation=Orientation.Horizontal,Spacing=12}; foreach(var theme in new[]{"Light","Dark","System"}) themes.Children.Add(Button(L(theme),()=>Update(prefs with {Theme=theme}),prefs.Theme==theme));
+        var language=new ComboBox { ItemsSource=new[]{"Polski","English"}, SelectedIndex=prefs.Language=="en"?1:0, HorizontalAlignment=HorizontalAlignment.Stretch }; language.SelectionChanged+=(_,_)=>Update(prefs with {Language=language.SelectedIndex==1?"en":"pl"});
+        var font=new ComboBox {ItemsSource=new[]{"Cascadia Code","Consolas","DejaVu Sans Mono"},SelectedItem=prefs.Font,HorizontalAlignment=HorizontalAlignment.Stretch}; font.SelectionChanged+=(_,_)=>Update(prefs with {Font=font.SelectedItem?.ToString()??"Cascadia Code"});
+        var size=new NumericUpDown {Minimum=10,Maximum=28,Value=prefs.FontSize,FormatString="0"};size.ValueChanged+=(_,_)=>{if(size.Value is {} value) Update(prefs with {FontSize=(int)value});};
+        var colors=new StackPanel {Orientation=Orientation.Horizontal,Spacing=14};foreach(var color in new[]{"#9970FF","#159AFF","#39D789","#FFC044","#FF4A80"}) {var b=Button(prefs.Color==color?"●":"○",()=>Update(prefs with {Color=color}));b.Foreground=Brush(color);colors.Children.Add(b);}
+        var version=typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion;
+        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/baciany/Termsy",13,Muted)))) });
+    }
+    Control Terminal()
+    {
+        var h=vm.Active.Host!;
+        var output=Text("Linux debian 6.1.0-18-amd64\n\n\n     _,met$$$$$gg.         Debian GNU/Linux 12 (bookworm)\n  ,g$$$$$$$$$$$$$$$P.\n ,g$$P\"     \"\"\"Y$$.       Hostname: " + h.Name + "\n,$$P'              `$$$.    IP Address: " + h.Address + "\n',$$P       ,ggs.     `$$b:  Uptime: 5 days, 2 hours\n`d$$'     ,$P\"'   .    $$$   CPU: Intel(R) N100 (4)\n $$P      d$'     ,    $$P   Memory: 1.4GiB / 11.6GiB\n $$:      $$.   -    ,d$$'   Disk: 32G / 118G (27%)\n $$;      Y$b._   _,d$P'\n Y$$.    `.`\"Y$$$$P\"'\n `$$b      \"-.__\n  `Y$$\n   `Y$$.\n     `$$b.\n       `Y$$b.\n          `\"Y$b._\n\n" + L("TerminalDemo") + "\n\n" + h.User + "@debian:~$ ▌",prefs.FontSize,Brush(prefs.Color));
+        output.FontFamily=new FontFamily(prefs.Font); output.TextWrapping=TextWrapping.NoWrap;
+        return new Border {Margin=new Thickness(10),Padding=new Thickness(22),CornerRadius=new CornerRadius(10),Background=Brush("#070A10"),Child=new ScrollViewer {Content=output,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto}};
+    }
+}

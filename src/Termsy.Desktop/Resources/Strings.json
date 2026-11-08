@@ -1,0 +1,11 @@
+{
+ "Home":["Start","Home"], "Hosts":["Wszystkie hosty","All hosts"], "Form":["Nowe połączenie","New connection"], "Settings":["Ustawienia","Settings"],
+ "Demo":["TRYB DEMONSTRACYJNY · dane przykładowe · brak połączeń SSH","DEMO MODE · sample data · no SSH connections"],
+ "Tagline":["Połącz się. Pracuj. Prosto.","Connect. Work. Simply."],"Search":["Szukaj połączenia…","Search connections…"],"New":["Nowe połączenie","New connection"],
+ "Favorites":["★  Ulubione","★  Favorites"],"Recent":["◷  Ostatnio używane · demo","◷  Recently used · demo"],"SeeAll":["Zobacz wszystkie","See all"],
+ "Connect":["Połącz · demo","Connect · demo"],"Edit":["Edytuj","Edit"],"Duplicate":["Duplikuj","Duplicate"],"Delete":["Usuń","Delete"],"Cancel":["Anuluj","Cancel"],"Confirm":["Usunąć wybrany host demonstracyjny?","Delete this demo host?"],
+ "Empty":["Brak hostów. Dodaj nowe połączenie.","No hosts. Add a connection."],"Sort":["Nazwa ↕","Name ↕"],"Name":["Nazwa","Name"],"Address":["Host / adres IP","Host / IP address"],"Port":["Port","Port"],"User":["Użytkownik","Username"],
+ "Password":["Hasło (tylko demo, niezapisywane)","Password (demo only, never saved)"],"Key":["Klucz prywatny · demo","Private key · demo"],"KeyPath":["Ścieżka do klucza · demo","Key path · demo"],"Auth":["Metoda uwierzytelniania","Authentication method"],"AgentUnavailable":["Agent SSH: niedostępny w prototypie.","SSH agent: unavailable in preview."],
+ "AddFavorite":["Dodaj do ulubionych","Add to favorites"],"Save":["Zapisz","Save"],"Invalid":["Wypełnij nazwę, host i użytkownika. Port: 1–65535.","Enter a name, host and username. Port: 1–65535."],
+ "Light":["☀  Jasny","☀  Light"],"Dark":["☾  Ciemny","☾  Dark"],"System":["▣  Systemowy","▣  System"],"Appearance":["Wygląd","Appearance"],"Language":["Język aplikacji","Application language"],"Font":["Czcionka w terminalu","Terminal font"],"Size":["Rozmiar czcionki","Font size"],"Colors":["Kolorystyka terminala","Terminal colors"],"About":["O aplikacji","About"],"SaveError":["Nie udało się zapisać ustawień","Could not save settings"],"TerminalDemo":["TERMINAL DEMONSTRACYJNY — statyczny podgląd, bez sesji SSH.","DEMO TERMINAL — static preview, no SSH session."]
+}

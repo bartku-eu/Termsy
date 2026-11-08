@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-preview.2
+
+- Przeciąganie za wolną powierzchnię belki i tytuły kart; dwuklik maksymalizuje/przywraca.
+- Zamykanie wewnątrz karty; ustawienia i kolorowe symbole okna bez ramek ani tła.
+- Równe, elastyczne kafelki ulubionych z odstępem 14 px, zmienna liczba kolumn.
+- Wycentrowanie pionowe tekstu wyszukiwarki i paski widoczne tylko podczas przewijania (znikają po 750 ms).
+- Ikona aplikacji w belce; .ico pozostaje ikoną okna i zasobem EXE.
+- 23 testy, w tym geometria kafelków i struktura karty.
+
 ## 0.1.0-preview.1
 
 - Prototyp Avalonia .NET 10: dashboard, hosty demo, formularz, ustawienia, terminal demonstracyjny.

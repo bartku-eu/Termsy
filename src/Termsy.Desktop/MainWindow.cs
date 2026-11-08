@@ -6,6 +6,10 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Controls.Templates;
+using Avalonia.Controls.Presenters;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using System.Text.Json;
 using Termsy.Core;
 namespace Termsy.Desktop;
@@ -32,6 +36,29 @@ public class MainWindow : Window
     }
     TextBlock Text(string value, double size = 14, IBrush? color = null) => new() { Text = value, FontSize = size, Foreground = color ?? Foreground, VerticalAlignment = VerticalAlignment.Center };
     Button Button(string text, Action action, bool primary = false) { var b = new Button { Content = text, MinHeight = 40, Padding = new Thickness(14,8), CornerRadius = new CornerRadius(8), Background = primary ? Brush("#7136FF") : Panel, Foreground = primary ? Brushes.White : Foreground, BorderBrush = Brush(light ? "#E2DFFA" : "#2B304A"), BorderThickness = new Thickness(1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
+    Button IconButton(string glyph, string label, Action action, string? color = null)
+    {
+        var button = new Button { Content = glyph, Width = 38, Height = 38, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = color is null ? Foreground : Brush(color), FontSize = 19 };
+        // A separate template keeps Fluent hover/pressed surfaces from adding a box.
+        button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Content = owner.Content, Foreground = owner.Foreground, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center });
+        button.Click += (_, _) => action(); ToolTip.SetTip(button, label); Avalonia.Automation.AutomationProperties.SetName(button, label); return button;
+    }
+    internal static bool IsTitleBarDragTarget(Visual? source)
+    {
+        for (var node = source; node is not null; node = node.GetVisualParent())
+            if (node is Button button) return button.Name == "TabCaption";
+        return true;
+    }
+    void EnableTitleBarDragging(Control bar)
+    {
+        bar.AddHandler(PointerPressedEvent, (_, e) => {
+            if (!e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed || !IsTitleBarDragTarget(e.Source as Visual)) return;
+            if (e.ClickCount == 2) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; e.Handled = true; return; }
+            var caption = (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault(b => b.Name == "TabCaption");
+            BeginMoveDrag(e); e.Handled = true;
+            if (caption?.Tag is Tab tab && vm.Active != tab) vm.Select(tab);
+        }, RoutingStrategies.Tunnel, true);
+    }
     StackPanel Stack(params Control[] children) { var p = new StackPanel { Spacing = 14 }; foreach(var c in children) p.Children.Add(c); return p; }
     Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(light ? "#E5E3F4" : "#272B42") };
     void Render()
@@ -42,23 +69,30 @@ public class MainWindow : Window
         root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         var bar = new DockPanel { Height = 54, Background = Panel, LastChildFill = true };
         var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(4) };
-        chrome.Children.Add(Button("⚙",()=>vm.Navigate("Settings"))); chrome.Children.Add(Button("−",()=>WindowState = WindowState.Minimized)); chrome.Children.Add(Button("□",()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized)); chrome.Children.Add(Button("×",Close));
+        chrome.Children.Add(IconButton("⚙",L("Settings"),()=>vm.Navigate("Settings"))); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
         DockPanel.SetDock(chrome,Dock.Right); bar.Children.Add(chrome);
-        var brand = Text("  ›_   Termsy  ",15); brand.FontWeight = FontWeight.Bold; DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
-        foreach(var tab in vm.Tabs) { var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(Button(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),()=>vm.Select(tab),tab == vm.Active)); row.Children.Add(Button("×",()=>vm.Close(tab))); tabs.Children.Add(row); }
-        tabs.Children.Add(Button("+",vm.Add));
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(14,0,18,0) }; brand.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico"))), Width = 26, Height = 26 }); var brandText = Text("Termsy",15); brandText.FontWeight = FontWeight.Bold; brand.Children.Add(brandText); DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
+        foreach(var tab in vm.Tabs) {
+            var active = tab == vm.Active;
+            var row = new DockPanel();
+            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Foreground = active ? Brushes.White : Muted; DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
+            var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>vm.Select(tab)); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 84; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = active ? Brushes.White : Foreground; caption.Padding = new Thickness(14,0,8,0); row.Children.Add(caption);
+            caption.Tag = tab;
+            tabs.Children.Add(new Border { Child = row, CornerRadius = new CornerRadius(9), Background = active ? Brush("#7136FF") : Brushes.Transparent, Margin = new Thickness(0,7), Height = 40 });
+        }
+        tabs.Children.Add(IconButton("+",L("NewTab"),vm.Add));
         var tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        bar.Children.Add(tabScroll); bar.PointerPressed += (_,e)=> { if(e.Source == bar || e.Source == brand) BeginMoveDrag(e); };
+        bar.Children.Add(tabScroll); EnableTitleBarDragging(bar);
         DockPanel.SetDock(bar,Dock.Top); root.Children.Add(bar);
         var demo = Text(L("Demo"),11,Muted); demo.Margin = new Thickness(22,8); DockPanel.SetDock(demo,Dock.Bottom); root.Children.Add(demo);
         body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>Terminal(), _=>Home() };
         root.Children.Add(body);
     }
-    Control Page(Control child) => new ScrollViewer { Content = new Border { Padding = new Thickness(30,24), Child = child }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+    Control Page(Control child) => new TransientScrollViewer { Content = new Border { Padding = new Thickness(30,24), Child = child }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
     Control SearchBar(Action<string> changed)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 14 };
-        var search = new TextBox { Watermark = L("Search"), MinHeight = 44, CornerRadius = new CornerRadius(8) };
+        var search = new TextBox { Watermark = L("Search"), Height = 44, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(14,0), CornerRadius = new CornerRadius(8) };
         search.TextChanged += (_,_)=>changed(search.Text ?? ""); grid.Children.Add(search);
         var add = Button("+  " + L("New"),()=> { editing = null; vm.Navigate("Form"); },true); Grid.SetColumn(add,1); grid.Children.Add(add); return grid;
     }
@@ -67,7 +101,7 @@ public class MainWindow : Window
         var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.png"))), Width = 94, Height = 94 };
         var title = Text("Termsy",38); title.FontWeight = FontWeight.Bold;
         var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 }; heading.Children.Add(logo); heading.Children.Add(Stack(title,Text(L("Tagline"),17,Muted)));
-        var favorites = new WrapPanel { Orientation = Orientation.Horizontal }; var recent = new StackPanel { Spacing = 8 };
+        var favorites = new AdaptiveHostPanel(); var recent = new StackPanel { Spacing = 8 };
         void Filter(string query) { favorites.Children.Clear(); recent.Children.Clear(); foreach(var host in vm.Search(query).Where(h=>h.Favorite)) favorites.Children.Add(HostCard(host)); foreach(var host in vm.Search(query).Reverse()) recent.Children.Add(HostRow(host,false)); }
         Filter("");
         return Page(Stack(heading,SearchBar(Filter),Card(Stack(Section("Favorites"),favorites)),Card(Stack(Section("Recent"),recent))));
@@ -75,7 +109,7 @@ public class MainWindow : Window
     Control Section(string key) { var p = new DockPanel(); var all = Button(L("SeeAll"),()=>vm.Navigate("Hosts")); DockPanel.SetDock(all,Dock.Right); p.Children.Add(all); p.Children.Add(Text(L(key),18)); return p; }
     Control HostCard(Host h)
     {
-        var p = new StackPanel { Width = 258, Spacing = 10, Margin = new Thickness(0,0,10,10) };
+        var p = new StackPanel { Spacing = 10 };
         var top = new DockPanel(); var star = Button("★",()=>Toggle(h)); star.Foreground = Brush("#FFBF3F"); DockPanel.SetDock(star,Dock.Right); top.Children.Add(star); top.Children.Add(Text("▤   " + h.Name,16)); p.Children.Add(top); p.Children.Add(Text(h.Address,14,Muted)); p.Children.Add(Button("SSH  →",()=>vm.Connect(h))); return Card(p,14);
     }
     void Toggle(Host h) { var i = vm.Hosts.IndexOf(h); vm.Hosts[i] = h with { Favorite = !h.Favorite }; Render(); }
@@ -121,6 +155,6 @@ public class MainWindow : Window
         var h=vm.Active.Host!;
         var output=Text("Linux debian 6.1.0-18-amd64\n\n\n     _,met$$$$$gg.         Debian GNU/Linux 12 (bookworm)\n  ,g$$$$$$$$$$$$$$$P.\n ,g$$P\"     \"\"\"Y$$.       Hostname: " + h.Name + "\n,$$P'              `$$$.    IP Address: " + h.Address + "\n',$$P       ,ggs.     `$$b:  Uptime: 5 days, 2 hours\n`d$$'     ,$P\"'   .    $$$   CPU: Intel(R) N100 (4)\n $$P      d$'     ,    $$P   Memory: 1.4GiB / 11.6GiB\n $$:      $$.   -    ,d$$'   Disk: 32G / 118G (27%)\n $$;      Y$b._   _,d$P'\n Y$$.    `.`\"Y$$$$P\"'\n `$$b      \"-.__\n  `Y$$\n   `Y$$.\n     `$$b.\n       `Y$$b.\n          `\"Y$b._\n\n" + L("TerminalDemo") + "\n\n" + h.User + "@debian:~$ ▌",prefs.FontSize,Brush(prefs.Color));
         output.FontFamily=new FontFamily(prefs.Font); output.TextWrapping=TextWrapping.NoWrap;
-        return new Border {Margin=new Thickness(10),Padding=new Thickness(22),CornerRadius=new CornerRadius(10),Background=Brush("#070A10"),Child=new ScrollViewer {Content=output,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto}};
+        return new Border {Margin=new Thickness(10),Padding=new Thickness(22),CornerRadius=new CornerRadius(10),Background=Brush("#070A10"),Child=new TransientScrollViewer {Content=output,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto}};
     }
 }

@@ -1,5 +1,11 @@
 # Postęp
 
+## Poprawki prototypu · 0.1.0-preview.2
+
+Poprawiono przeciąganie belki, zintegrowano zamykanie wewnątrz kart, usunięto ramki i tła z ustawień i kontrolek okna (ikony: minimalizuj niebieska, maksymalizuj zielona, zamknij czerwona). Kafelki ulubionych mają 14 px odstępu, równą elastyczną szerokość i zmienną liczbę kolumn. Wyszukiwarka centruje tekst pionowo. Paski przewijania są schowane w spoczynku i znikają 750 ms po ostatniej zmianie pozycji. Dodano ikonę w belce; plik .ico jest osadzany także w EXE.
+
+Build Debug bez błędów i ostrzeżeń; 23/23 testy (logika, nawigacja, PL/EN, motywy, geometria siatki oraz przycisk zamknięcia wewnątrz karty). Obejrzano działający ciemny dashboard na Windows 11, sprawdzono przesunięcie okna za środek belki. Brak nowych testów Linux i sprzętowego dotyku. Repozytorium pozostaje lokalne do czasu bezpośredniej zgody na push zgodnie z wcześniejszą blokadą.
+
 ## Etap 0
 
 Początkowo tylko prompt, UI.png i logo. SDK 10.0.403, runtime 10.0.14, Git 2.54, gh 2.102. Autoryzowane prywatne repo baciany/Termsy, main, bez wcześniejszych commitów. Dostęp GitHub wymaga procesu z dostępem do systemowego magazynu poświadczeń; ograniczony proces błędnie zgłasza nieważny token.

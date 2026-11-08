@@ -1,4 +1,5 @@
 {
+ "Minimize":["Minimalizuj","Minimize"], "Maximize":["Maksymalizuj / przywróć","Maximize / restore"], "Close":["Zamknij","Close"], "CloseTab":["Zamknij kartę","Close tab"], "NewTab":["Nowa karta","New tab"],
  "Home":["Start","Home"], "Hosts":["Wszystkie hosty","All hosts"], "Form":["Nowe połączenie","New connection"], "Settings":["Ustawienia","Settings"],
  "Demo":["TRYB DEMONSTRACYJNY · dane przykładowe · brak połączeń SSH","DEMO MODE · sample data · no SSH connections"],
  "Tagline":["Połącz się. Pracuj. Prosto.","Connect. Work. Simply."],"Search":["Szukaj połączenia…","Search connections…"],"New":["Nowe połączenie","New connection"],

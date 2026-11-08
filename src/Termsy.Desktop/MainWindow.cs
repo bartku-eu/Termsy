@@ -19,6 +19,8 @@ public class MainWindow : Window
     Dictionary<string,string[]> strings;
     readonly DockPanel root = new(); StackPanel tabs = new() { Orientation = Orientation.Horizontal, Spacing = 5 };
     readonly ContentControl body = new(); Host? editing; bool light;
+    readonly Border windowFrame = new() { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), ClipToBounds = true };
+    IBrush Surface => Brush(light ? "#F6F6FF" : "#0D1020");
     IBrush Panel => Brush(light ? "#FFFFFF" : "#141828"); IBrush Muted => Brush(light ? "#676B8C" : "#A7ACCD");
     static IBrush Brush(string color) => Avalonia.Media.Brush.Parse(color);
     string L(string key) => strings.TryGetValue(key,out var values) ? values[prefs.Language == "en" ? 1 : 0] : key;
@@ -29,8 +31,9 @@ public class MainWindow : Window
         strings = JsonSerializer.Deserialize<Dictionary<string,string[]>>(stream)!;
         Title = "Termsy · UI Preview"; FontFamily = new FontFamily("Segoe UI, DejaVu Sans"); Width = 1120; Height = 790; MinWidth = 760; MinHeight = 560;
         Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico")));
-        ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 52;
-        Content = root; vm.PropertyChanged += (_,_) => Render(); ActualThemeVariantChanged += (_,_) => Render();
+        ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 42;
+        TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
+        windowFrame.Child = root; Content = windowFrame; vm.PropertyChanged += (_,_) => Render(); ActualThemeVariantChanged += (_,_) => Render();
         KeyDown += (_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T) vm.Add(); if(e.Key == Key.W) vm.Close(vm.Active); if(e.Key == Key.Tab) vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]); } };
         Render();
     }
@@ -42,7 +45,7 @@ public class MainWindow : Window
         object content = glyph;
         var geometry = glyph switch { "×" => "M 3,3 L 15,15 M 15,3 L 3,15", "−" => "M 2,9 L 16,9", "□" => "M 3,3 L 15,3 L 15,15 L 3,15 Z", "+" => "M 9,2 L 9,16 M 2,9 L 16,9", _ => null };
         if (geometry is not null) content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(geometry), Stroke = ink, StrokeThickness = 1.8, Width = 18, Height = 18, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var button = new Button { Content = content, Width = 42, Height = 42, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
+        var button = new Button { Content = content, Width = 42, Height = 34, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
         // A separate template keeps Fluent hover/pressed surfaces from adding a box.
         button.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center });
         button.Click += (_, _) => action(); ToolTip.SetTip(button, label); Avalonia.Automation.AutomationProperties.SetName(button, label); return button;
@@ -90,9 +93,11 @@ public class MainWindow : Window
     {
         RequestedThemeVariant = prefs.Theme switch { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
         light = ActualThemeVariant == ThemeVariant.Light;
-        Background = Brush(light ? "#F6F6FF" : "#0D1020"); Foreground = Brush(light ? "#171735" : "#F4F3FF");
+        Background = Brushes.Transparent; TransparencyBackgroundFallback = Surface; body.Background = Surface;
+        windowFrame.BorderBrush = Brush(light ? "#9F8ACB" : "#65538E");
+        Foreground = Brush(light ? "#171735" : "#F4F3FF");
         root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        var bar = new DockPanel { Height = 54, Background = Brush(light ? "#E8E8F5" : "#080C18"), LastChildFill = true };
+        var bar = new DockPanel { Name = "TitleBar", Height = 40, Background = Brush(light ? "#CDE4DDF5" : "#CD211831"), LastChildFill = true };
         var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, Margin = new Thickness(4,0), VerticalAlignment = VerticalAlignment.Center };
         chrome.Children.Add(IconButton("⚙",L("Settings"),()=>vm.Navigate("Settings"))); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
         DockPanel.SetDock(chrome,Dock.Right); bar.Children.Add(chrome);
@@ -100,17 +105,17 @@ public class MainWindow : Window
         foreach(var tab in vm.Tabs) {
             var active = tab == vm.Active;
             var row = new DockPanel();
-            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Width = 34; close.Height = 42; close.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
+            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Width = 34; close.Height = 34; close.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
             var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>{}); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 110; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = Foreground; caption.Padding = new Thickness(16,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
             caption.Tag = tab;
-            var surface = new Border { Name = "TabSurface", Child = row, CornerRadius = new CornerRadius(10,10,0,0), Background = active ? Background : Panel, Margin = new Thickness(0,8,0,0), Height = 46 };
+            var surface = new Border { Name = "TabSurface", Child = row, CornerRadius = new CornerRadius(8,8,0,0), Background = active ? Surface : Panel, Margin = new Thickness(0,6,0,0), Height = 34 };
             EnableTabReordering(caption,surface,tab); tabs.Children.Add(surface);
         }
         tabs.Children.Add(IconButton("+",L("NewTab"),vm.Add));
         var tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         bar.Children.Add(tabScroll); EnableTitleBarDragging(bar);
         DockPanel.SetDock(bar,Dock.Top); root.Children.Add(bar);
-        var demo = Text(L("Demo"),11,Muted); demo.Margin = new Thickness(22,8); DockPanel.SetDock(demo,Dock.Bottom); root.Children.Add(demo);
+        var demo = Text(L("Demo"),11,Muted); demo.Margin = new Thickness(22,8); var footer = new Border { Child = demo, Background = Surface }; DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
         body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>Terminal(), _=>Home() };
         root.Children.Add(body);
     }

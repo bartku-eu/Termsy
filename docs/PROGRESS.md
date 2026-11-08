@@ -1,5 +1,11 @@
 # Postęp
 
+## Poprawki prototypu · 0.1.0-preview.4
+
+Belka zmniejszona z 54 do 40 px (26%); wysokości kart i kontrolek dostosowane. Delikatnie fioletowa belka o częściowej przezroczystości, fioletowa ramka 1 px na całym obwodzie. Okno prosi system o AcrylicBlur, następnie Blur, a przy braku obsługi używa nieprzezroczystego tła. Treść oraz stopka są zawsze nieprzezroczyste. Efekt zależy od ustawień przezroczystości i kompozytora systemowego.
+
+26/26 testów zaliczonych; kompilacja bez ostrzeżeń i błędów. Obejrzano cieńszą belkę, odcień i ramkę w działającym oknie Windows. Test Linux i pełna macierz DPI nadal nieprzeprowadzone. Publikacja GitHub pozostaje wstrzymana zgodnie z wcześniejszą blokadą.
+
 ## Poprawki prototypu · 0.1.0-preview.3
 
 Przeciąganie kart służy teraz do zmiany kolejności bez zmiany aktywnej sesji. Kliknięcie wybiera kartę. Kontrolki i całe powierzchnie kart są wyłączone z obszaru przesuwania okna. Karty dochodzą do treści i mają tylko górne zaokrąglenia, aktywna karta przyjmuje tło okna. Ikony okna i zamykania karty są wektorowe i centrowane geometrycznie.

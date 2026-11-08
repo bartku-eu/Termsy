@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-preview.4
+
+- Belka zmniejszona z 54 do 40 px, dopasowane wysokości kart i przycisków.
+- Delikatnie fioletowa, półprzezroczysta belka z systemowym AcrylicBlur/Blur i nieprzezroczystym fallbackiem.
+- Fioletowa ramka 1 px wokół całego okna; obszar treści pozostaje nieprzezroczysty.
+
 ## 0.1.0-preview.3
 
 - Przeciąganie kart zmienia ich kolejność; okno przesuwa się wyłącznie za belkę poza kartami i przyciskami.

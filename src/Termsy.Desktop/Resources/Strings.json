@@ -1,12 +1,274 @@
 {
- "Minimize":["Minimalizuj","Minimize"], "Maximize":["Maksymalizuj / przywróć","Maximize / restore"], "Close":["Zamknij","Close"], "CloseTab":["Zamknij kartę","Close tab"], "NewTab":["Nowa karta","New tab"],
- "Home":["Start","Home"], "Hosts":["Wszystkie hosty","All hosts"], "Form":["Nowe połączenie","New connection"], "Settings":["Ustawienia","Settings"],
- "Demo":["TRYB DEMONSTRACYJNY · dane przykładowe · brak połączeń SSH","DEMO MODE · sample data · no SSH connections"],
- "Tagline":["Połącz się. Pracuj. Prosto.","Connect. Work. Simply."],"Search":["Szukaj połączenia…","Search connections…"],"New":["Nowe połączenie","New connection"],
- "Favorites":["★  Ulubione","★  Favorites"],"Recent":["◷  Ostatnio używane · demo","◷  Recently used · demo"],"SeeAll":["Zobacz wszystkie","See all"],
- "Connect":["Połącz · demo","Connect · demo"],"Edit":["Edytuj","Edit"],"Duplicate":["Duplikuj","Duplicate"],"Delete":["Usuń","Delete"],"Cancel":["Anuluj","Cancel"],"Confirm":["Usunąć wybrany host demonstracyjny?","Delete this demo host?"],
- "Empty":["Brak hostów. Dodaj nowe połączenie.","No hosts. Add a connection."],"Sort":["Nazwa ↕","Name ↕"],"Name":["Nazwa","Name"],"Address":["Host / adres IP","Host / IP address"],"Port":["Port","Port"],"User":["Użytkownik","Username"],
- "Password":["Hasło (tylko demo, niezapisywane)","Password (demo only, never saved)"],"Key":["Klucz prywatny · demo","Private key · demo"],"KeyPath":["Ścieżka do klucza · demo","Key path · demo"],"Auth":["Metoda uwierzytelniania","Authentication method"],"AgentUnavailable":["Agent SSH: niedostępny w prototypie.","SSH agent: unavailable in preview."],
- "AddFavorite":["Dodaj do ulubionych","Add to favorites"],"Save":["Zapisz","Save"],"Invalid":["Wypełnij nazwę, host i użytkownika. Port: 1–65535.","Enter a name, host and username. Port: 1–65535."],
- "Light":["☀  Jasny","☀  Light"],"Dark":["☾  Ciemny","☾  Dark"],"System":["▣  Systemowy","▣  System"],"Appearance":["Wygląd","Appearance"],"Language":["Język aplikacji","Application language"],"Font":["Czcionka w terminalu","Terminal font"],"Size":["Rozmiar czcionki","Font size"],"Colors":["Kolorystyka terminala","Terminal colors"],"About":["O aplikacji","About"],"SaveError":["Nie udało się zapisać ustawień","Could not save settings"],"TerminalDemo":["TERMINAL DEMONSTRACYJNY — statyczny podgląd, bez sesji SSH.","DEMO TERMINAL — static preview, no SSH session."]
+  "Minimize": [
+    "Minimalizuj",
+    "Minimize"
+  ],
+  "Maximize": [
+    "Maksymalizuj / przywróć",
+    "Maximize / restore"
+  ],
+  "Close": [
+    "Zamknij",
+    "Close"
+  ],
+  "CloseTab": [
+    "Zamknij kartę",
+    "Close tab"
+  ],
+  "NewTab": [
+    "Nowa karta",
+    "New tab"
+  ],
+  "Home": [
+    "Start",
+    "Home"
+  ],
+  "Hosts": [
+    "Wszystkie hosty",
+    "All hosts"
+  ],
+  "Form": [
+    "Nowe połączenie",
+    "New connection"
+  ],
+  "Settings": [
+    "Ustawienia",
+    "Settings"
+  ],
+  "Demo": [
+    "TRYB DEMONSTRACYJNY · dane przykładowe · brak połączeń SSH",
+    "DEMO MODE · sample data · no SSH connections"
+  ],
+  "Tagline": [
+    "Połącz się. Pracuj. Prosto.",
+    "Connect. Work. Simply."
+  ],
+  "Search": [
+    "Szukaj połączenia…",
+    "Search connections…"
+  ],
+  "New": [
+    "Nowe połączenie",
+    "New connection"
+  ],
+  "Favorites": [
+    "★  Ulubione",
+    "★  Favorites"
+  ],
+  "Recent": [
+    "◷  Ostatnio używane",
+    "◷  Recently used"
+  ],
+  "SeeAll": [
+    "Zobacz wszystkie",
+    "See all"
+  ],
+  "Connect": [
+    "Połącz (SSH w etapie 3)",
+    "Connect (SSH in stage 3)"
+  ],
+  "Edit": [
+    "Edytuj",
+    "Edit"
+  ],
+  "Duplicate": [
+    "Duplikuj",
+    "Duplicate"
+  ],
+  "Delete": [
+    "Usuń",
+    "Delete"
+  ],
+  "Cancel": [
+    "Anuluj",
+    "Cancel"
+  ],
+  "Confirm": [
+    "Usunąć host i przypisany sekret z magazynu systemowego?",
+    "Delete this host and its saved credential from the system vault?"
+  ],
+  "Empty": [
+    "Twoja lista hostów jest pusta. Dodaj host, aby mieć go zawsze pod ręką.",
+    "Your host list is empty. Add a host to keep it within reach."
+  ],
+  "Sort": [
+    "Nazwa ↕",
+    "Name ↕"
+  ],
+  "Name": [
+    "Nazwa",
+    "Name"
+  ],
+  "Address": [
+    "Host / adres IP",
+    "Host / IP address"
+  ],
+  "Port": [
+    "Port",
+    "Port"
+  ],
+  "User": [
+    "Użytkownik",
+    "Username"
+  ],
+  "Password": [
+    "Hasło",
+    "Password"
+  ],
+  "Key": [
+    "Klucz prywatny",
+    "Private key"
+  ],
+  "KeyPath": [
+    "Pełna ścieżka do pliku klucza prywatnego",
+    "Full path to private key file"
+  ],
+  "Auth": [
+    "Metoda uwierzytelniania",
+    "Authentication method"
+  ],
+  "AgentUnavailable": [
+    "Agent SSH: niedostępny w prototypie.",
+    "SSH agent: unavailable in preview."
+  ],
+  "AddFavorite": [
+    "Dodaj do ulubionych",
+    "Add to favorites"
+  ],
+  "Save": [
+    "Zapisz",
+    "Save"
+  ],
+  "Invalid": [
+    "Wypełnij nazwę, host i użytkownika. Port: 1–65535.",
+    "Enter a name, host and username. Port: 1–65535."
+  ],
+  "Light": [
+    "☀  Jasny",
+    "☀  Light"
+  ],
+  "Dark": [
+    "☾  Ciemny",
+    "☾  Dark"
+  ],
+  "System": [
+    "▣  Systemowy",
+    "▣  System"
+  ],
+  "Appearance": [
+    "Wygląd",
+    "Appearance"
+  ],
+  "Language": [
+    "Język aplikacji",
+    "Application language"
+  ],
+  "Font": [
+    "Czcionka w terminalu",
+    "Terminal font"
+  ],
+  "Size": [
+    "Rozmiar czcionki",
+    "Font size"
+  ],
+  "Colors": [
+    "Kolorystyka terminala",
+    "Terminal colors"
+  ],
+  "About": [
+    "O aplikacji",
+    "About"
+  ],
+  "SaveError": [
+    "Nie udało się zapisać danych. Sprawdź dostęp do katalogu użytkownika i spróbuj ponownie.",
+    "Could not save data. Check access to your user directory and try again."
+  ],
+  "TerminalDemo": [
+    "TERMINAL DEMONSTRACYJNY — statyczny podgląd, bez sesji SSH.",
+    "DEMO TERMINAL — static preview, no SSH session."
+  ],
+  "Stage2": [
+    "ETAP 2 · lokalny magazyn hostów · połączenia SSH w przygotowaniu",
+    "STAGE 2 · local host storage · SSH connections coming later"
+  ],
+  "Loading": [
+    "Wczytywanie danych…",
+    "Loading data…"
+  ],
+  "LoadError": [
+    "Nie można wczytać listy hostów. Dane pozostawiono bez zmian. Użyj Odśwież, aby spróbować ponownie.",
+    "Cannot load hosts. Original data was preserved. Use Reload to retry."
+  ],
+  "PreferencesError": [
+    "Ustawienia są nieczytelne lub mają nowszy format. Zachowano oryginalny plik; zapis ustawień jest zablokowany.",
+    "Preferences are unreadable or use a newer format. Original file preserved; saving preferences is disabled."
+  ],
+  "CleanupPending": [
+    "Hosty zapisane. Usunięcie starych sekretów z magazynu systemowego oczekuje na jego dostępność.",
+    "Hosts saved. Old credentials will be removed when the system vault is available."
+  ],
+  "Conflict": [
+    "Dane zmieniły się w innym oknie aplikacji. Odśwież listę przed ponownym zapisem. Ustawienia wymagają ponownego uruchomienia aplikacji.",
+    "Data changed in another application instance. Reload hosts before saving. Restart the app to reload preferences."
+  ],
+  "VaultError": [
+    "Magazyn systemowy jest niedostępny lub odrzucił zapis. Nie zapisano hasła w pliku. Możesz wyłączyć zapamiętywanie i zapisać sam host.",
+    "System vault is unavailable or rejected the operation. No password was written to a file. Disable remembering to save host metadata only."
+  ],
+  "Notice": [
+    "Termsy",
+    "Termsy"
+  ],
+  "Reload": [
+    "Odśwież",
+    "Reload"
+  ],
+  "SshUnavailable": [
+    "Host jest zapisany lokalnie. Połączenia SSH zostaną dodane w etapie 3; teraz nie jest nawiązywane żadne połączenie.",
+    "Host is stored locally. SSH connections will be added in stage 3; no connection is being made now."
+  ],
+  "EmptyTitle": [
+    "Dodaj swoje pierwsze połączenie",
+    "Add your first connection"
+  ],
+  "NoHistory": [
+    "Historia pojawi się po pierwszym udanym połączeniu SSH.",
+    "History will appear after the first successful SSH connection."
+  ],
+  "NoFavorites": [
+    "Oznacz host gwiazdką, aby dodać go do ulubionych.",
+    "Star a host to add it to favorites."
+  ],
+  "SearchResults": [
+    "Wyniki wyszukiwania",
+    "Search results"
+  ],
+  "NoResults": [
+    "Brak pasujących hostów.",
+    "No matching hosts."
+  ],
+  "Passphrase": [
+    "Passphrase klucza (jeśli wymagane)",
+    "Key passphrase (if required)"
+  ],
+  "KeepSecret": [
+    "Zapisany sekret — pozostaw puste, aby zachować",
+    "Saved credential — leave empty to keep"
+  ],
+  "RememberSecret": [
+    "Zapamiętaj hasło / passphrase w magazynie systemowym",
+    "Remember password / passphrase in the system vault"
+  ],
+  "SecretHelp": [
+    "Bez tej opcji zapisujemy wyłącznie dane hosta. Zmiana adresu, portu, użytkownika lub metody wymaga ponownego podania sekretu. Duplikowanie nie kopiuje sekretów.",
+    "Without this option only host metadata is saved. Changing the address, port, username or method requires entering the credential again. Duplicating does not copy credentials."
+  ],
+  "SecretRequired": [
+    "Podaj sekret do zapamiętania lub wyłącz zapamiętywanie. Sprawdź też wymagane pola hosta.",
+    "Enter a credential to remember or disable remembering. Also check required host fields."
+  ],
+  "InvalidKeyPath": [
+    "Wskaż istniejący plik klucza, podając pełną ścieżkę.",
+    "Enter the full path to an existing private key file."
+  ]
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0-preview.1 · etap 2
+
+- Pusty stan pierwszego uruchomienia; brak danych demonstracyjnych w aplikacji.
+- Trwałe hosty: tworzenie, edycja, usuwanie z potwierdzeniem, duplikowanie bez sekretów, ulubione, lokalne wyszukiwanie i sortowanie.
+- Atomowy zapis, identyfikatory hostów, schemat danych, migracje z kopią bezpieczeństwa i wykrywanie konfliktów między oknami.
+- Windows Credential Manager oraz backend Linux Secret Service przez secret-tool; jawne błędy bez fallbacku do plaintext.
+- Dane hasła i passphrase nie trafiają do JSON; zmiana tożsamości hosta wymaga ponownego podania sekretu. Kolejka usuwania starych wpisów magazynu.
+- Trwałe preferencje z migracją, ochroną przed uszkodzonym/nowszym formatem i konfliktem zapisu.
+- SSH niedostępne do etapu 3; historia nie zawiera fikcyjnych połączeń.
+- Wyłączono tworzenie archiwów/artefaktów CI oraz publikację wydań zgodnie z decyzją użytkownika. Tylko lokalne foldery z EXE.
+
 ## 0.1.0-preview.6
 
 - Subtelne fioletowe podświetlenie ikon belki i zamknięcia karty po najechaniu; zamknięcie okna podświetla się na czerwono. Mocniejszy efekt przy wciśnięciu.

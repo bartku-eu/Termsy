@@ -15,7 +15,7 @@ public class InteractionTests
     class Store : IPreferencesStore { public Preferences Load()=>new(); public void Save(Preferences value){} }
     [AvaloniaFact] public void TitlebarIconsHighlightOnHoverAndResetOnLeave()
     {
-        var w=new MainWindow(new Workspace(),new Store());w.Show();
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
         try {
             foreach(var name in new[]{"NewTab","SettingsButton","WindowClose","WindowMinimize","WindowMaximize","TabClose"})
             {
@@ -32,7 +32,7 @@ public class InteractionTests
     }
     [AvaloniaFact] public void DraggingCaptionReordersTabsAndClickSelects()
     {
-        var vm=new Workspace();var first=vm.Active;vm.Add();var second=vm.Active;
+        var vm=TestWorkspace.Create();var first=vm.Active;vm.Add();var second=vm.Active;
         var w=new MainWindow(vm,new Store());w.Show();
         try {
             var captions=w.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="TabCaption").ToArray();
@@ -47,7 +47,7 @@ public class InteractionTests
     }
     [AvaloniaFact] public void WheelMovesPageInBothDirectionsAndShowsScrollbar()
     {
-        var w=new MainWindow(new Workspace(),new Store()) {Width=760,Height=560};w.Show();
+        var w=new MainWindow(TestWorkspace.Create(),new Store()) {Width=760,Height=560};w.Show();
         try {
             var scroll=w.GetVisualDescendants().OfType<TransientScrollViewer>().Single();
             Assert.True(scroll.Extent.Height>scroll.Viewport.Height);
@@ -61,7 +61,7 @@ public class InteractionTests
     }
     [Fact] public void ReorderKeepsTabIdentityAndActiveSession()
     {
-        var vm=new Workspace();var first=vm.Active;vm.Connect(vm.Hosts[0]);vm.Add();var active=vm.Active;vm.MoveTab(first,1);
+        var vm=TestWorkspace.Create();var first=vm.Active;vm.Connect(vm.Hosts[0]);vm.Add();var active=vm.Active;vm.MoveTab(first,1);
         Assert.Same(first,vm.Tabs[1]);Assert.Same(active,vm.Active);Assert.Equal("Terminal",first.View);
         vm.MoveTab(first,-1);Assert.Same(first,vm.Tabs[1]);
     }

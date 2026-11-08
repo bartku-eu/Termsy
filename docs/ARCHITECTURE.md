@@ -1,10 +1,13 @@
-# Architektura
+# Architektura · etap 2
 
-- Core: stan kart, demonstracyjne modele hostów, walidacja i kontrakt preferencji; ObservableCollection + INotifyPropertyChanged.
-- Desktop: kompozycja DI, widoki Avalonia, zasoby PL/EN. Programowo składane widoki obserwują Workspace; renderowanie i zdarzenia pozostają w warstwie widoku. Dalsza rozbudowa powinna wydzielać komendy i osobne widoki MVVM.
-- Infrastructure: wersjonowany, atomowy zapis preferencji do AppData/Termsy lub XDG_CONFIG_HOME/Termsy. Schemat 1; nieznane schematy nie są interpretowane. Migracje starszych danych i magazyn hostów należą do etapu 2.
-- Tests: karty, izolacja stanu, wyszukiwanie i walidacja portów/hosta.
+Core: Workspace zarządza kartami i katalogiem hostów, udostępnia kolekcję tylko do odczytu oraz asynchroniczne operacje zapisu. Zmiany katalogu są serializowane, a widok aktualizuje się po udanym zapisie. Host ma stałe Id, metadane uwierzytelniania, opcjonalny SecretId oraz LastConnectedAt. Żadna właściwość modelu nie przechowuje hasła.
 
-Terminal to statyczny TextBlock, jednoznacznie podpisany jako demo. Nie jest emulatorem VT ani TextBoxem udającym interaktywny terminal. Nie ma sieci ani wykonywania poleceń. Docelowy transport, emulator VT, TOFU i magazyny systemowe sekretów zostaną wybrane i zweryfikowane dopiero w etapie 3; żadna biblioteka SSH nie jest obecnie dołączona.
+Infrastructure: JsonHostRepository, PreferencesStore, wspólny atomowy zapis plików, WindowsSecretStore oraz LinuxSecretStore. DI komponuje rzeczywiste usługi. VolatileHostRepository i próbki znajdują zastosowanie w testach; aplikacja używa JsonHostRepository.
 
-Avalonia 11.3.22 wybrana jako stabilna wersja dostępna w lokalnym cache i zgodna z .NET 10. Źródło: https://www.nuget.org/packages/Avalonia/11.3.22 . Bez zmiany na nowszą główną wersję w trakcie prototypowania.
+Desktop: widoki obserwują Workspace. Obsługa formularza, walidacja lokalnego pliku klucza i komunikaty błędów pozostają w warstwie widoku. Zapis hostów, magazynów i preferencji odbywa się poza wątkiem UI; odczyt preferencji podczas tworzenia okna pozostaje krótką synchroniczną operacją startową. Logikę rozbudowywanego formularza warto wydzielić do osobnego ViewModelu przed etapem 3.
+
+Brak transportu SSH i wykonywania komend. Przycisk Połącz wyświetla wyjaśnienie. Statyczny terminal prototypu jest zachowany dla testów regresji, ale nie jest otwierany przez interfejs produkcyjny. Historia nie jest dopisywana na podstawie kliknięć.
+
+Testy obejmują taby, zmiany kolejności, motywy i języki, geometrię, hover, rolkę, formularz, trwałość CRUD, migracje, błędy danych, konflikty i sekrety. Test integracyjny Windows używa losowego wpisu Termsy i usuwa go w finally.
+
+Avalonia 11.3.22 pozostaje stabilną wersją dostępną w środowisku: https://www.nuget.org/packages/Avalonia/11.3.22 .

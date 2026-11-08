@@ -1,5 +1,19 @@
 # Postęp
 
+## Etap 2 · 0.2.0-preview.1
+
+Gotowe: rzeczywisty, początkowo pusty katalog hostów; trwały CRUD, ulubione, wyszukiwanie offline i sortowanie, edycja metody hasło/klucz, walidacja pól i ścieżki klucza, potwierdzenie usuwania, duplikowanie bez sekretów. Metadane historii są obsługiwane, ale historia nie jest dopisywana przed rzeczywistym udanym połączeniem (etap 3). Przycisk Połącz pokazuje wyjaśnienie, nie otwiera terminala demonstracyjnego.
+
+Windows Credential Manager: rzeczywisty zapis/odczyt/usunięcie; Linux Secret Service przez secret-tool: implementacja gotowa, jeszcze nieprzetestowana na docelowym Linux. Sekrety nie są polami modelu ani JSON. Niedostępny magazyn blokuje zapamiętanie; host można zapisać bez sekretu. Zmiana tożsamości hosta wymaga ponownego podania sekretu. Usuwanie starych wpisów ma trwałą kolejkę ponowień. Szczegóły i ograniczenia transakcji plik/magazyn opisuje STORAGE.md.
+
+Hosty: schemat 2, migracja 1 → 2. Preferencje: schemat 1, migracja 0 → 1. Migracja z kopią .bak, atomowa zamiana pliku, blokada zapisu i wykrywanie konfliktu między instancjami. Nieczytelne/nowsze dane są zachowywane i blokują zapis. Nie ma automatycznej migracji danych demo — nie były wcześniej zapisywane.
+
+Weryfikacja Windows 11: restore i build bez błędów/ostrzeżeń, 47/47 testów. Testy obejmują poprzednią regresję interfejsu oraz zapis hosta z formularza do katalogu tymczasowego i ponowne otwarcie, CRUD, ulubione, migracje, konflikty zapisu, błędne formaty, niekopiowanie sekretów i rollback. Test integracyjny Credential Manager użył losowego wpisu, sprawdził Unicode oraz znak nowej linii i usunął wpis testowy. Wizualnie obejrzano pusty stan rzeczywistej aplikacji oraz nowy formularz, bez dodawania hostów demonstracyjnych do danych użytkownika.
+
+Lokalne buildy Windows framework-dependent: artifacts/stage2-win-x64-fd oraz artifacts/stage2-debug-win-x64-fd. Nie tworzono nowych ZIP-ów ani wydań. CI ograniczono do restore/build/test, bez automatycznych artefaktów. Lokalne commity; push pozostaje wstrzymany zgodnie z wcześniejszą blokadą uprawnień. Nie testowano Linux, sprzętowego dotyku ani pełnej macierzy DPI. Nie nawiązywano żadnych połączeń SSH.
+
+Następny krok po ocenie etapu 2: etap 3, wybór transportu SSH i emulatora VT, weryfikacja kluczy hosta, PTY oraz testy na jawnie wskazanym serwerze testowym. Obecny etap kończy się przed tym zakresem.
+
 ## Poprawki prototypu · 0.1.0-preview.6
 
 Ikony belki (nowa karta, ustawienia, minimalizacja, maksymalizacja i zamknięcie), a także zamykanie kart mają podświetlenie po najechaniu i mocniejsze przy wciśnięciu. Standardowo tło jest przezroczyste; hover jest fioletowy, dla zamknięcia okna czerwony. Nowy kształt aktywnej karty ma wklęsłe dolne łuki o promieniu 8 px. Łuki są rysowane w kolorze treści, ponad sąsiadującymi kartami i z zapasem miejsca dla pierwszej karty.

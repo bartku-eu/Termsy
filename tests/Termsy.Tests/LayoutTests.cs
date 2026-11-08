@@ -25,7 +25,7 @@ public class LayoutTests
     class Store : IPreferencesStore { public Preferences Load()=>new(); public void Save(Preferences value){} }
     [AvaloniaFact] public void CloseButtonBelongsToTheSameTabSurfaceAsCaption()
     {
-        var w=new MainWindow(new Workspace(),new Store());w.Show();
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
         try {
             var caption=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabCaption");
             var row=Assert.IsType<DockPanel>(caption.Parent);
@@ -40,7 +40,7 @@ public class LayoutTests
     }
     [AvaloniaFact] public void TitlebarButtonsShareTheSameVerticalCenter()
     {
-        var w=new MainWindow(new Workspace(),new Store());w.Show();
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
         try {
             var buttons=w.GetVisualDescendants().OfType<Button>().Where(b=>new[]{"NewTab","SettingsButton","WindowClose","WindowMinimize","WindowMaximize"}.Contains(b.Name)).ToArray();
             Assert.Equal(5,buttons.Length);

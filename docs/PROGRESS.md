@@ -1,5 +1,9 @@
 # Postęp
 
+## Poprawka kart · 0.3.0-preview.4
+
+Obsługa kliknięcia i przeciągania przeniesiona z przycisku tytułu na całą powierzchnię karty. Przezroczyste tło panelu zapewnia trafianie także w pustym obszarze; zamknięcie jest wyłączone z gestu karty. Przycisk zamknięcia ma dodatkowe 6 px od prawej krawędzi. 67/67 testów Windows z lokalnym fixture SSH, bez połączeń z hostami użytkownika. Nowy test odtwarza klikanie pustej przestrzeni i krawędzi, przeciąganie oraz zamknięcie nieaktywnej karty. Lokalny build: artifacts/stage4-ui-preview4-win-x64-fd/Termsy.Desktop.exe. Bez GitHub, ZIP-ów i wydań.
+
 ## Dopracowanie interfejsu · 0.3.0-preview.3
 
 Nieaktywne karty są przezroczyste, z separatorami i delikatnym hover. Aktywna karta łączy się z treścią wklęsłymi łukami. Belka zachowuje 40 px, karty mają 36 px i dopasowują szerokość do okna. Przyciski sesji to fioletowe ikony z tekstem, bez stałego tła i ramki. Pola i listy mają promień 12 px oraz pionowo wycentrowany tekst.

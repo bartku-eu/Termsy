@@ -45,6 +45,31 @@ public class InteractionTests
             w.MouseDown(point,MouseButton.Left);w.MouseUp(point,MouseButton.Left);Dispatcher.UIThread.RunJobs();Assert.Same(first,vm.Active);
         } finally {w.Close();}
     }
+    [AvaloniaFact] public void EmptyTabAreaSelectsReordersAndCloseOnlyClosesItsTab()
+    {
+        var vm=TestWorkspace.Create();var first=vm.Active;vm.Add();var second=vm.Active;
+        var w=new MainWindow(vm,new Store());w.Show();
+        try {
+            Point EmptyPoint(int index,double y) {
+                var surface=w.GetVisualDescendants().OfType<TabSurface>().ElementAt(index);
+                return surface.TranslatePoint(new Point(surface.Bounds.Width-45,y),w)!.Value;
+            }
+            // Blank space beyond the title and the top/bottom edges are all part of the tab.
+            foreach(var y in new[]{1d,18d,35d}) {
+                vm.Select(second);Dispatcher.UIThread.RunJobs();
+                var point=EmptyPoint(0,y);
+                w.MouseDown(point,MouseButton.Left);w.MouseUp(point,MouseButton.Left);Dispatcher.UIThread.RunJobs();
+                Assert.Same(first,vm.Active);
+            }
+            var from=EmptyPoint(0,18);var to=EmptyPoint(1,18);
+            w.MouseDown(from,MouseButton.Left);w.MouseMove(to,RawInputModifiers.LeftMouseButton);w.MouseUp(to,MouseButton.Left);Dispatcher.UIThread.RunJobs();
+            Assert.Same(second,vm.Tabs[0]);Assert.Same(first,vm.Tabs[1]);Assert.Same(first,vm.Active);
+            var close=w.GetVisualDescendants().OfType<Button>().First(b=>b.Name=="TabClose");
+            var pointClose=close.TranslatePoint(new Point(close.Bounds.Width/2,close.Bounds.Height/2),w)!.Value;
+            w.MouseDown(pointClose,MouseButton.Left);w.MouseUp(pointClose,MouseButton.Left);Dispatcher.UIThread.RunJobs();
+            Assert.Single(vm.Tabs);Assert.Same(first,vm.Active);
+        } finally {w.Close();}
+    }
     [AvaloniaFact] public void WheelMovesPageInBothDirectionsAndShowsScrollbar()
     {
         var w=new MainWindow(TestWorkspace.Create(),new Store()) {Width=760,Height=560};w.Show();

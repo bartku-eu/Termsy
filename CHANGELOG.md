@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-preview.4 · poprawka kart
+
+- Kliknięcie i przeciąganie działają na całej powierzchni karty, także poza tytułem. Przycisk zamykania pozostaje oddzielną akcją.
+- Prawy margines zamknięcia zwiększony o 6 px dla równiejszych odstępów.
+- 67/67 testów, w tym klikanie pustego obszaru i krawędzi, przeciąganie oraz zamknięcie nieaktywnej karty.
+
 ## 0.3.0-preview.3 · dopracowanie interfejsu
 
 - Nieaktywne karty bez tła, subtelne separatory i hover; elastyczna szerokość, ciaśniejsze odstępy i aktywna karta połączona z treścią dolnymi łukami.

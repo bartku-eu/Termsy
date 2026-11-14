@@ -1,10 +1,10 @@
-# Termsy · 0.3.0-preview.3
+# Termsy · 0.3.0-preview.4
 
 Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 3B: działający terminal SSH w kartach**, z oknem hasła/passphrase i świadomą akceptacją klucza serwera. Przetestowany na izolowanym serwerze loopback. Dane demo istnieją wyłącznie w testach.
 
 ## Uruchomienie
 
-Aktualny build Windows: artifacts/stage4-ui-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
+Aktualny build Windows: artifacts/stage4-ui-preview4-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
 
 Kod: dotnet restore, dotnet build, dotnet test; uruchomienie: dotnet run --project src/Termsy.Desktop.
 

@@ -1,5 +1,7 @@
 # Architektura · etap 2
 
+Aktualizacja 3A: Core dodaje ISshConnector/ISshSession i IHostKeyVerifier; Infrastructure dodaje SshConnector (SSH.NET) i KnownHostStore. Silnik nie jest jeszcze wywoływany z UI, aby nie uruchamiać połączenia bez emulatora VT i okien świadomej akceptacji. Szczegóły w SSH.md; poniższy opis interfejsu etapu 2 pozostaje aktualny.
+
 Core: Workspace zarządza kartami i katalogiem hostów, udostępnia kolekcję tylko do odczytu oraz asynchroniczne operacje zapisu. Zmiany katalogu są serializowane, a widok aktualizuje się po udanym zapisie. Host ma stałe Id, metadane uwierzytelniania, opcjonalny SecretId oraz LastConnectedAt. Żadna właściwość modelu nie przechowuje hasła.
 
 Infrastructure: JsonHostRepository, PreferencesStore, wspólny atomowy zapis plików, WindowsSecretStore oraz LinuxSecretStore. DI komponuje rzeczywiste usługi. VolatileHostRepository i próbki znajdują zastosowanie w testach; aplikacja używa JsonHostRepository.

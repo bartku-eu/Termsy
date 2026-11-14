@@ -1,5 +1,13 @@
 # Postęp
 
+## Etap 3A · 0.3.0-preview.1
+
+Zakończony pierwszy podetap: kontrakty sesji SSH, SSH.NET 2026.0.0, magazyn zaufanych kluczy serwerów TOFU z jawną zgodą na nieznany klucz i blokowaniem zmiany, PTY, surowe wejście/wyjście, resize, timeout/anulowanie, błędy i sprzątanie po zerwaniu sieci. Szczegóły, zależności i uruchamianie testów: SSH.md.
+
+54/54 testy zaliczone z włączonym serwerem loopback, w tym trzy rzeczywiste testy protokołu SSH. Zidentyfikowano i poprawiono blokujący odczyt po zerwaniu transportu; test wymusza zamknięcie serwera. Windows: kompilacja bez ostrzeżeń/błędów. Nie kontaktowano żadnego hosta użytkownika. Brak testów Linux/OpenSSH.
+
+Zakres celowo ograniczony zgodnie z prośbą o pracę etapową i oszczędność limitu. Integracja z kartami, emulator VT oraz okna hasła/fingerprintu to następny podetap 3B. Obecny przycisk Połącz nadal pokazuje wyjaśnienie; nie prezentuje backendu jako kompletnego terminala. Bez GitHub, ZIP-ów, wydań. Lokalne pliki uruchomieniowe: artifacts/stage3a-win-x64-fd.
+
 ## Etap 2 · 0.2.0-preview.1
 
 Gotowe: rzeczywisty, początkowo pusty katalog hostów; trwały CRUD, ulubione, wyszukiwanie offline i sortowanie, edycja metody hasło/klucz, walidacja pól i ścieżki klucza, potwierdzenie usuwania, duplikowanie bez sekretów. Metadane historii są obsługiwane, ale historia nie jest dopisywana przed rzeczywistym udanym połączeniem (etap 3). Przycisk Połącz pokazuje wyjaśnienie, nie otwiera terminala demonstracyjnego.

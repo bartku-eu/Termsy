@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-preview.1 · etap 3A
+
+- Silnik SSH.NET: hasło/klucz, PTY, surowe bajty, resize i izolowane sesje.
+- TOFU: jawna zgoda na nieznany klucz, fingerprint SHA256, blokada zmienionego klucza i pinning rekey.
+- Timeout, anulowanie, ograniczona kolejka wyjścia i sprzątanie po zerwaniu połączenia.
+- Izolowane testy rzeczywistego protokołu SSH na serwerze loopback; brak połączeń z hostami użytkownika.
+- Integracja terminala i okien uwierzytelniania z UI pozostaje na podetap 3B.
+
 ## 0.2.0-preview.1 · etap 2
 
 - Pusty stan pierwszego uruchomienia; brak danych demonstracyjnych w aplikacji.

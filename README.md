@@ -1,10 +1,10 @@
-# Termsy · 0.2.0-preview.1
+# Termsy · 0.3.0-preview.1
 
-Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 2: trwały magazyn hostów**, bez transportu SSH. Aplikacja startuje z pustą listą. Dane demo istnieją wyłącznie w testach.
+Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 3A: silnik SSH i weryfikacja kluczy hosta**, przetestowany na izolowanym serwerze loopback. Integracja emulatora VT, pytań o hasło/fingerprint i sesji z kartami pozostaje na etap 3B. Interfejs nadal udostępnia funkcje etapu 2. Dane demo istnieją wyłącznie w testach.
 
 ## Uruchomienie
 
-Aktualny build Windows: artifacts/stage2-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
+Aktualny build Windows: artifacts/stage3a-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
 
 Kod: dotnet restore, dotnet build, dotnet test; uruchomienie: dotnet run --project src/Termsy.Desktop.
 
@@ -26,6 +26,6 @@ Uszkodzony lub nowszy format blokuje zapis i pozostawia plik bez zmian. Nie usuw
 
 ## Zależności i licencje
 
-Avalonia / Avalonia.Desktop / Fluent Theme 11.3.22: MIT; Microsoft.Extensions.DependencyInjection 10.0.14: MIT; .NET 10: MIT. Zależności przechodnie Avalonia obejmują SkiaSharp (MIT), HarfBuzzSharp (MIT) i biblioteki natywne z własnymi licencjami. Testy: xUnit 2.9.3 i runner VS 3.1.4 (Apache-2.0), Microsoft.NET.Test.Sdk 17.14.1 (MIT). Zewnętrzne narzędzie libsecret/secret-tool: LGPL-2.1-or-later, nie jest dołączane do builda Windows. Materiały logo dostarczone przez użytkownika; licencja produktu do ustalenia przed publikacją.
+Avalonia / Avalonia.Desktop / Fluent Theme 11.3.22: MIT; Microsoft.Extensions.DependencyInjection 10.0.14: MIT; .NET 10: MIT; SSH.NET 2026.0.0: MIT. Zależności przechodnie Avalonia obejmują SkiaSharp (MIT), HarfBuzzSharp (MIT) i biblioteki natywne z własnymi licencjami. Testy: xUnit 2.9.3 i runner VS 3.1.4 (Apache-2.0), Microsoft.NET.Test.Sdk 17.14.1 (MIT), opcjonalny serwer Node ssh2 1.17.0 (MIT). Zewnętrzne narzędzie libsecret/secret-tool: LGPL-2.1-or-later, nie jest dołączane do builda Windows. Materiały logo dostarczone przez użytkownika; licencja produktu do ustalenia przed publikacją.
 
-Dokumentacja: [architektura](docs/ARCHITECTURE.md), [dane i sekrety](docs/STORAGE.md), [postęp](docs/PROGRESS.md), [buildy](docs/RELEASE.md).
+Dokumentacja: [SSH i testy](docs/SSH.md), [architektura](docs/ARCHITECTURE.md), [dane i sekrety](docs/STORAGE.md), [postęp](docs/PROGRESS.md), [buildy](docs/RELEASE.md).

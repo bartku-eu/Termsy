@@ -2,6 +2,8 @@ using System.Text;
 using System.Threading.Channels;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -23,13 +25,15 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
     public string? Warning {get;private set;}
     public event Action? Changed;
     public Task Completion=>running;
+    readonly SolidColorBrush accent=new(),hover=new(),pressed=new();
     public TerminalPane(Host host,ISshConnector connector,Func<CancellationToken,Task<string?>> credentials,Func<HostKeyChallenge,CancellationToken,Task<bool>> approve,Func<Host,Task> recordSuccess,Func<Exception,CancellationToken,Task> showError,Func<string,string> localize,Preferences preferences)
     {
         this.host=host;this.connector=connector;this.credentials=credentials;this.approve=approve;this.recordSuccess=recordSuccess;this.showError=showError;this.localize=localize;
-        Background=Brush.Parse("#070A10");LastChildFill=true;
-        var toolbar=new DockPanel{Margin=new Avalonia.Thickness(10,3),LastChildFill=true};
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};actions.Children.Add(stop);actions.Children.Add(retry);SetDock(actions,Dock.Right);toolbar.Children.Add(actions);toolbar.Children.Add(status);SetDock(toolbar,Dock.Top);Children.Add(toolbar);
-        SetDock(scroll,Dock.Right);Children.Add(scroll);Children.Add(Terminal);
+        LastChildFill=true;
+        StyleAction(stop,"M 8,1 L 8,8 M 4,3 A 6,6 0 1 0 12,3");StyleAction(retry,"M 13,5 A 6,6 0 1 0 14,11 M 13,1 L 13,5 L 9,5");
+        var toolbar=new DockPanel{Margin=new Avalonia.Thickness(14,5),LastChildFill=true};
+        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};actions.Children.Add(stop);actions.Children.Add(retry);SetDock(actions,Dock.Right);toolbar.Children.Add(actions);toolbar.Children.Add(status);SetDock(toolbar,Dock.Top);Children.Add(toolbar);
+        SetDock(scroll,Dock.Right);Children.Add(scroll);Children.Add(new Border{Padding=new Avalonia.Thickness(14,8,12,10),Child=Terminal});
         stop.Click+=async(_,_)=>await StopAsync();retry.Click+=(_,_)=>Start();
         Terminal.Input+=QueueInput;Terminal.GridChanged+=s=>{size=s;pendingSize=s;resizeTimer.Stop();resizeTimer.Start();};
         Terminal.ViewportChanged+=UpdateScroll;
@@ -48,7 +52,19 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
         var bytes=Encoding.UTF8.GetBytes(text);if(bytes.Length>65536||!input.Writer.TryWrite(bytes)){Warning="InputOverflow";attempt?.Cancel();}
     }
     void UpdateScroll(){updatingScroll=true;scroll.Maximum=Terminal.Emulator.Buffer.YBase;scroll.ViewportSize=Terminal.Emulator.Rows;scroll.Value=Terminal.Emulator.Buffer.ViewportY;scroll.IsVisible=scroll.Maximum>0;updatingScroll=false;}
-    public void Apply(Preferences prefs){Terminal.Apply(prefs);UpdateStatus();}
+    public void Apply(Preferences prefs,bool? systemLight=null){var palette=ThemePalette.Resolve(prefs.Theme,systemLight??ActualThemeVariant==Avalonia.Styling.ThemeVariant.Light);Background=Brush.Parse(palette.Surface);status.Foreground=Brush.Parse(palette.Muted);accent.Color=Color.Parse(palette.Accent);hover.Color=Color.FromArgb(24,accent.Color.R,accent.Color.G,accent.Color.B);pressed.Color=Color.FromArgb(42,accent.Color.R,accent.Color.G,accent.Color.B);Terminal.Apply(prefs,systemLight);UpdateStatus();}
+    void StyleAction(Button button,string geometry)
+    {
+        button.Height=32;button.Padding=new Avalonia.Thickness(8,4);button.Background=Brushes.Transparent;button.BorderThickness=new Avalonia.Thickness(0);button.Foreground=accent;
+        button.Template=new FuncControlTemplate<Button>((owner,_)=>{
+            var icon=new Avalonia.Controls.Shapes.Path{Data=Geometry.Parse(geometry),Stroke=accent,StrokeThickness=1.6,Width=16,Height=16,VerticalAlignment=VerticalAlignment.Center,Effect=new DropShadowEffect{Color=Color.Parse("#8860DB"),BlurRadius=3,Opacity=.2,OffsetY=1}};
+            var label=new ContentPresenter{Content=owner.Content,Foreground=accent,VerticalContentAlignment=VerticalAlignment.Center};
+            var row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=7,VerticalAlignment=VerticalAlignment.Center};row.Children.Add(icon);row.Children.Add(label);
+            var surface=new Border{CornerRadius=new Avalonia.CornerRadius(7),Padding=owner.Padding,Background=Brushes.Transparent,Child=row};
+            void Update(){label.Content=owner.Content;surface.Background=owner.IsEnabled?(owner.IsPressed?pressed:owner.IsPointerOver?hover:Brushes.Transparent):Brushes.Transparent;surface.Opacity=owner.IsEnabled?1:.4;}
+            owner.PropertyChanged+=(_,e)=>{if(e.Property==Button.ContentProperty||e.Property==Button.IsPressedProperty||e.Property==IsPointerOverProperty||e.Property==IsEnabledProperty)Update();};Update();return surface;
+        });
+    }
     void SetState(ConnectionState value){State=value;UpdateStatus();Changed?.Invoke();}
     void UpdateStatus(){status.Text=$"{host.User}@{host.Address}:{host.Port}  ·  {localize(State.ToString())}"+(Warning is null?"":"  ·  "+localize(Warning));stop.Content=localize(State==ConnectionState.Connected?"Disconnect":"Cancel");retry.Content=localize("Reconnect");stop.IsEnabled=State is ConnectionState.AwaitingCredentials or ConnectionState.Connecting or ConnectionState.Connected;retry.IsEnabled=State is ConnectionState.Disconnected or ConnectionState.Error;}
     public void Start(){if(disposed||!running.IsCompleted)return;running=RunAsync();}

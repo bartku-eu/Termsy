@@ -27,7 +27,7 @@ public class PreferencesStore : IPreferencesStore
     }
     static void Validate(Preferences p)
     {
-        if(p is null||p.Theme is not ("Light" or "Dark" or "System")||p.Language is not ("pl" or "en")||p.FontSize is <10 or >28||p.Font is not ("Cascadia Code" or "Consolas" or "DejaVu Sans Mono")||p.Color is not ("#9970FF" or "#159AFF" or "#39D789" or "#FFC044" or "#FF4A80"))throw new InvalidDataException("Invalid preferences.");
+        if(p is null||!ThemePalette.Supports(p.Theme)||p.Language is not ("pl" or "en")||p.FontSize is <10 or >28||p.Font is not ("Cascadia Code" or "Consolas" or "DejaVu Sans Mono")||p.Color is not ("#9970FF" or "#159AFF" or "#39D789" or "#FFC044" or "#FF4A80"))throw new InvalidDataException("Invalid preferences.");
     }
     record Envelope(int Schema,Preferences Value);
 }

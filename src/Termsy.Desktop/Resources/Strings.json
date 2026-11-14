@@ -156,8 +156,8 @@
     "▣  System"
   ],
   "Appearance": [
-    "Wygląd",
-    "Appearance"
+    "Motyw całej aplikacji i terminala",
+    "Application and terminal theme"
   ],
   "Language": [
     "Język aplikacji",
@@ -172,8 +172,8 @@
     "Font size"
   ],
   "Colors": [
-    "Kolorystyka terminala",
-    "Terminal colors"
+    "Kolor kursora terminala",
+    "Terminal cursor color"
   ],
   "About": [
     "O aplikacji",
@@ -398,5 +398,17 @@
   "PasteTooLarge": [
     "Wklejany tekst jest zbyt duży (limit 64 KB). Podziel go na mniejsze fragmenty.",
     "Pasted text exceeds the 64 KB limit. Split it into smaller parts."
+  ],
+  "Midnight": [
+    "Północ",
+    "Midnight"
+  ],
+  "Forest": [
+    "Leśny",
+    "Forest"
+  ],
+  "Rose": [
+    "Różany",
+    "Rose"
   ]
 }

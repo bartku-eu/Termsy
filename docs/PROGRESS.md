@@ -1,5 +1,14 @@
 # Postęp
 
+## Dopracowanie interfejsu · 0.3.0-preview.3
+
+Nieaktywne karty są przezroczyste, z separatorami i delikatnym hover. Aktywna karta łączy się z treścią wklęsłymi łukami. Belka zachowuje 40 px, karty mają 36 px i dopasowują szerokość do okna. Przyciski sesji to fioletowe ikony z tekstem, bez stałego tła i ramki. Pola i listy mają promień 12 px oraz pionowo wycentrowany tekst.
+
+Wspólna paleta dla okna, kart, dialogów i terminala: System, Light, Dark oraz Midnight (Północ), Forest (Leśny), Rose (Różany). Jasne palety mają jasny terminal i ciemniejszą podstawową paletę ANSI. Kolor w preferencjach steruje kursorem. Zmiana wyglądu nie resetuje emulatora ani sesji. Serwer nadal może jawnie ustawiać kolory ANSI/RGB. Nowe motywy zapisują się w dotychczasowym schemacie preferencji. Usunięto zbędny komunikat o nieobsługiwanym agencie SSH z formularza.
+
+Windows: 66/66 testów z włączonym fixture, w tym rzeczywisty SSH loopback i zmiana palety podczas połączenia. Natywnie obejrzano jasny terminal, leśny formularz i różane ustawienia w oznaczonym lokalnym harnessie QA, bez danych użytkownika i połączeń z jego hostami. Linux, pełne DPI i dotyk nadal niezweryfikowane. To poprawki wyglądu, nie zakończenie całego etapu 4.
+
+Lokalny build: artifacts/stage4-ui-win-x64-fd/Termsy.Desktop.exe. Bez ZIP-ów, GitHub i wydań.
 ## Etap 3B · 0.3.0-preview.2
 
 Interfejs jest podłączony do silnika SSH. Host otwiera terminal w bieżącej karcie. Sekret odczytywany z systemowego magazynu lub podawany w maskowanym oknie (bez zapisu tymczasowego hasła). Po błędzie uwierzytelniania reconnect pozwala podać nowe dane zamiast ponownie wysyłać odrzucony zapisany sekret. Nieznany klucz wymaga osobnej, domyślnie nieakceptującej decyzji z fingerprintem; zmieniony klucz blokuje połączenie i pokazuje oba fingerprinty.

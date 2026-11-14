@@ -60,6 +60,10 @@ public class TerminalUiTests
             Click(FindButton(dialog,"Zaufaj kluczowi i połącz"));
             await Until(()=>w.GetVisualDescendants().OfType<TerminalPane>().Any(p=>p.State==ConnectionState.Connected));
             var pane=w.GetVisualDescendants().OfType<TerminalPane>().Single();await Until(()=>string.Join("\n",pane.Terminal.Emulator.GetVisibleLines()).Contains("ready ą"));
+            Assert.Equal(new Thickness(0),FindButton(w,"Rozłącz").BorderThickness);Assert.Equal(0,((Avalonia.Media.ISolidColorBrush)FindButton(w,"Rozłącz").Background!).Color.A);
+            var retained=string.Join("\n",pane.Terminal.Emulator.GetVisibleLines());
+            pane.Apply(new(Theme:"Light"),true);Assert.Equal(Avalonia.Media.Color.Parse("#F5F6FC"),((Avalonia.Media.ISolidColorBrush)pane.Terminal.TerminalBackground).Color);
+            pane.Apply(new(Theme:"Forest"),false);Assert.Equal(retained,string.Join("\n",pane.Terminal.Emulator.GetVisibleLines()));Assert.Equal(ConnectionState.Connected,pane.State);
             var tab=vm.Active;vm.Add();Dispatcher.UIThread.RunJobs();Assert.Equal(ConnectionState.Connected,pane.State);
             Click(FindButton(w,"Połącz"));await Until(()=>w.GetVisualDescendants().OfType<TerminalPane>().Any(p=>p.State==ConnectionState.Connected));
             var second=w.GetVisualDescendants().OfType<TerminalPane>().Single();Assert.NotSame(pane,second);

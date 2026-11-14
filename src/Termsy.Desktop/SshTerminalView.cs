@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Termsy.Core;
 using XT=XTerm;
 namespace Termsy.Desktop;
@@ -21,7 +22,9 @@ public sealed class SshTerminalView : Control, IDisposable
     public event Action<string>? UiWarning;
     Typeface typeface=new("Cascadia Code, Consolas, DejaVu Sans Mono");
     double fontSize=14,cellWidth=9,cellHeight=18;bool selecting,disposed;
-    IBrush foreground=Brushes.White;readonly IBrush background=Brush.Parse("#070A10");
+    IBrush foreground=Brushes.White;IBrush background=Brush.Parse("#101220"),cursor=Brushes.White,selection=Brush.Parse("#605B42A8");bool light;
+    public IBrush TerminalBackground=>background;
+    public IBrush TerminalForeground=>foreground;
     public SshTerminalView()
     {
         Focusable=true;ClipToBounds=true;Cursor=new Cursor(StandardCursorType.Ibeam);
@@ -29,9 +32,10 @@ public sealed class SshTerminalView : Control, IDisposable
         Emulator.Selection.SelectionChanged+=()=>InvalidateVisual();
         GotFocus+=(_,_)=>InvalidateVisual();LostFocus+=(_,_)=>InvalidateVisual();
     }
-    public void Apply(Preferences p)
+    public void Apply(Preferences p,bool? systemLight=null)
     {
-        typeface=new Typeface(p.Font+", Consolas, DejaVu Sans Mono");fontSize=p.FontSize;foreground=Brush.Parse(p.Color);
+        var palette=ThemePalette.Resolve(p.Theme,systemLight??ActualThemeVariant==ThemeVariant.Light);light=palette.IsLight;
+        typeface=new Typeface(p.Font+", Consolas, DejaVu Sans Mono");fontSize=p.FontSize;foreground=Brush.Parse(palette.Text);background=Brush.Parse(palette.Surface);cursor=Brush.Parse(p.Color);selection=new SolidColorBrush(Color.Parse(palette.Accent),palette.IsLight ? .22 : .32);
         var measure=Format("M",foreground);cellWidth=Math.Max(1,measure.Width);cellHeight=Math.Max(1,Math.Ceiling(measure.Height));
         InvalidateMeasure();InvalidateArrange();InvalidateVisual();
     }
@@ -62,7 +66,7 @@ public sealed class SshTerminalView : Control, IDisposable
                 while(col<Math.Min(line.Length,Emulator.Cols)&&line[col].Width==1&&line[col].Attributes==attrs&&Emulator.Selection.IsCellSelected(col,row)==selected&&cell.Width==1);
                 var fg=ColorBrush(attrs.GetFgColor(),attrs.GetFgColorMode(),foreground);var bg=ColorBrush(attrs.GetBgColor(),attrs.GetBgColorMode(),background);
                 if(attrs.IsInverse()^Emulator.ReverseVideo)(fg,bg)=(bg,fg);
-                if(selected)bg=Brush.Parse("#605B42A8");
+                if(selected)bg=selection;
                 var rect=new Rect(start*cellWidth,row*cellHeight,(col-start)*cellWidth,cellHeight);
                 context.FillRectangle(bg,rect);
                 if(!attrs.IsInvisible()){
@@ -74,14 +78,15 @@ public sealed class SshTerminalView : Control, IDisposable
             }
         }
         var cursorRow=buffer.YBase+buffer.Y-buffer.ViewportY;
-        if(Emulator.CursorVisible&&cursorRow>=0&&cursorRow<Emulator.Rows){var rect=new Rect(buffer.X*cellWidth,cursorRow*cellHeight,cellWidth,cellHeight);context.DrawRectangle(null,new Pen(foreground,IsFocused?2:1),rect);}
+        if(Emulator.CursorVisible&&cursorRow>=0&&cursorRow<Emulator.Rows){var rect=new Rect(buffer.X*cellWidth,cursorRow*cellHeight,cellWidth,cellHeight);context.DrawRectangle(null,new Pen(cursor,IsFocused?2:1),rect);}
     }
     static readonly string[] Basic=["#171421","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDCE4","#626478","#FF8994","#B3E493","#FFDD95","#8AC9FF","#E5A0FF","#7EDDE4","#FFFFFF"];
-    static IBrush ColorBrush(int value,int mode,IBrush fallback)
+    static readonly string[] LightBasic=["#222238","#AB2940","#28613A","#805200","#2855AC","#853397","#13636D","#666679","#58586D","#B82D47","#2C7044","#8B5700","#315FC1","#993AAB","#087380","#FFFFFF"];
+    IBrush ColorBrush(int value,int mode,IBrush fallback)
     {
         if(mode==1)return new SolidColorBrush(Color.FromRgb((byte)(value>>16),(byte)(value>>8),(byte)value));
         if(value is <0 or >255)return fallback;
-        if(value<16)return Brush.Parse(Basic[value]);
+        if(value<16)return Brush.Parse((light?LightBasic:Basic)[value]);
         if(value>=232){var c=(byte)(8+(value-232)*10);return new SolidColorBrush(Color.FromRgb(c,c,c));}
         var index=value-16;static byte Cube(int c)=>(byte)(c==0?0:55+c*40);
         return new SolidColorBrush(Color.FromRgb(Cube(index/36),Cube(index/6%6),Cube(index%6)));

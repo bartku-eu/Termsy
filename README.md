@@ -1,10 +1,10 @@
-# Termsy · 0.3.0-preview.2
+# Termsy · 0.3.0-preview.3
 
 Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 3B: działający terminal SSH w kartach**, z oknem hasła/passphrase i świadomą akceptacją klucza serwera. Przetestowany na izolowanym serwerze loopback. Dane demo istnieją wyłącznie w testach.
 
 ## Uruchomienie
 
-Aktualny build Windows: artifacts/stage3b-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
+Aktualny build Windows: artifacts/stage4-ui-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
 
 Kod: dotnet restore, dotnet build, dotnet test; uruchomienie: dotnet run --project src/Termsy.Desktop.
 
@@ -17,6 +17,10 @@ Nowe połączenie zapisuje host lokalnie. Lista hostów udostępnia menu ⋯ z e
 Przycisk Połącz zamienia bieżącą kartę w terminal. Podaj hasło/passphrase lub użyj zapisanego sekretu; porównaj i zaakceptuj fingerprint przy pierwszym połączeniu. Zmieniony klucz jest blokowany. Historia zawiera tylko rzeczywiście otwarte sesje. Rozłącz i Połącz ponownie znajdują się w pasku stanu terminala. Zamykanie karty rozłącza tylko jej sesję. Otwarcie ustawień nie zastępuje działającego terminala.
 
 Opcja zapamiętania hasła/passphrase jest dobrowolna. Sekret trafia wyłącznie do systemowego magazynu. Bez tej opcji zapisujemy same dane hosta. Pusty sekret przy edycji zachowuje istniejący wpis tylko przy niezmienionym adresie, porcie, użytkowniku, metodzie i ścieżce klucza. Zmiana tych pól wymaga ponownego podania sekretu albo wyłączenia zapamiętywania. Duplikowanie nie kopiuje sekretów ani historii.
+
+Motywy obejmują całą aplikację i terminal: systemowy, jasny, ciemny, Północ, Leśny i Różany. Zmiana motywu zachowuje działające sesje i zawartość terminala. Kolor w ustawieniach terminala określa kolor kursora; domyślny tekst i tło wynikają z motywu. Kolory jawnie wysłane przez program serwera pozostają obsługiwane.
+
+Agent SSH (przechowywanie odblokowanych kluczy w pamięci) nie jest obecnie obsługiwany. Dostępne są hasło i plik klucza prywatnego.
 
 ## Dane i błędy
 

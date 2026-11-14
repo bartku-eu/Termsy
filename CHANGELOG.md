@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-preview.3 · dopracowanie interfejsu
+
+- Nieaktywne karty bez tła, subtelne separatory i hover; elastyczna szerokość, ciaśniejsze odstępy i aktywna karta połączona z treścią dolnymi łukami.
+- Rozłącz i Połącz ponownie jako fioletowe ikony z tekstem, bez ramki, z subtelnym cieniem i podświetleniem.
+- Wspólne tło karty i terminala, jasny terminal oraz motywy Północ, Leśny i Różany; zmiana wyglądu zachowuje sesję i bufor.
+- Czytelniejsze podstawowe kolory ANSI w jasnych motywach, zaokrąglone pola i listy z wycentrowanym pionowo tekstem.
+- Usunięta informacja o niedostępnym agencie z formularza; obsługiwane metody pozostają hasło i plik klucza.
+- 66 testów, w tym zmiana motywu podczas rzeczywistej sesji SSH loopback i trwałość dodatkowych motywów.
 ## 0.3.0-preview.2 · etap 3B
 
 - Przycisk Połącz uruchamia rzeczywistą sesję SSH w bieżącej karcie.

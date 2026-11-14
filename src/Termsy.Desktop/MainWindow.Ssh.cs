@@ -39,6 +39,7 @@ public partial class MainWindow
     async Task<T?> ShowCancelableAsync<T>(Window dialog,CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        DecorateDialog(dialog);
         using var registration=token.Register(()=>Dispatcher.UIThread.Post(()=>{if(dialog.IsVisible)dialog.Close(default(T));}));
         var result=await dialog.ShowDialog<T?>(this);token.ThrowIfCancellationRequested();return result;
     }

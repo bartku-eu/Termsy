@@ -64,8 +64,8 @@
     "See all"
   ],
   "Connect": [
-    "Połącz (SSH w etapie 3)",
-    "Connect (SSH in stage 3)"
+    "Połącz",
+    "Connect"
   ],
   "Edit": [
     "Edytuj",
@@ -128,8 +128,8 @@
     "Authentication method"
   ],
   "AgentUnavailable": [
-    "Agent SSH: niedostępny w prototypie.",
-    "SSH agent: unavailable in preview."
+    "Agent SSH: jeszcze nieobsługiwany.",
+    "SSH agent: not supported yet."
   ],
   "AddFavorite": [
     "Dodaj do ulubionych",
@@ -232,8 +232,8 @@
     "Add your first connection"
   ],
   "NoHistory": [
-    "Historia pojawi się po pierwszym udanym połączeniu SSH.",
-    "History will appear after the first successful SSH connection."
+    "Brak udanych połączeń w historii.",
+    "No successful connections in history."
   ],
   "NoFavorites": [
     "Oznacz host gwiazdką, aby dodać go do ulubionych.",
@@ -270,5 +270,133 @@
   "InvalidKeyPath": [
     "Wskaż istniejący plik klucza, podając pełną ścieżkę.",
     "Enter the full path to an existing private key file."
+  ],
+  "Stage3": [
+    "SSH · terminal interaktywny",
+    "SSH · interactive terminal"
+  ],
+  "AwaitingCredentials": [
+    "Oczekiwanie na dane logowania",
+    "Waiting for credentials"
+  ],
+  "Connecting": [
+    "Łączenie…",
+    "Connecting…"
+  ],
+  "Connected": [
+    "Połączono",
+    "Connected"
+  ],
+  "Disconnected": [
+    "Rozłączono",
+    "Disconnected"
+  ],
+  "Error": [
+    "Błąd połączenia",
+    "Connection failed"
+  ],
+  "Disconnect": [
+    "Rozłącz",
+    "Disconnect"
+  ],
+  "Reconnect": [
+    "Połącz ponownie",
+    "Reconnect"
+  ],
+  "SecretTemporary": [
+    "Dane służą wyłącznie do tego połączenia i nie zostaną zapisane.",
+    "These credentials are used only for this connection and will not be saved."
+  ],
+  "SavedSecretMissing": [
+    "Zapisany sekret nie został odnaleziony. Podaj go jednorazowo do tego połączenia.",
+    "The saved credential was not found. Enter it for this connection only."
+  ],
+  "SavedSecretUnavailable": [
+    "Magazyn sekretów jest niedostępny. Możesz podać dane jednorazowo, bez ich zapisywania.",
+    "The credential vault is unavailable. You can enter credentials for this connection without saving them."
+  ],
+  "PassphraseOptional": [
+    "Passphrase klucza — pozostaw puste dla klucza bez hasła",
+    "Key passphrase — leave empty for an unencrypted key"
+  ],
+  "VerifyHostKey": [
+    "Zweryfikuj klucz serwera",
+    "Verify server host key"
+  ],
+  "UnknownHostKey": [
+    "To pierwszy kontakt z tym serwerem. Porównaj fingerprint z zaufanym źródłem, np. informacją od administratora. Zaufaj tylko, jeśli fingerprint jest poprawny.",
+    "This server is not trusted yet. Compare its fingerprint with a trusted source, such as your administrator. Trust only if the fingerprint matches."
+  ],
+  "TrustAndConnect": [
+    "Zaufaj kluczowi i połącz",
+    "Trust key and connect"
+  ],
+  "PreviousFingerprint": [
+    "Poprzedni fingerprint",
+    "Previous fingerprint"
+  ],
+  "CurrentFingerprint": [
+    "Otrzymany fingerprint",
+    "Received fingerprint"
+  ],
+  "ConnectionError": [
+    "Błąd połączenia SSH",
+    "SSH connection failed"
+  ],
+  "SshHostKeyChanged": [
+    "Klucz serwera zmienił się! Połączenie zablokowane. Skontaktuj się z administratorem i zweryfikuj zmianę. Poprzedni wpis nie został zastąpiony.",
+    "The server key has changed! Connection blocked. Contact your administrator and verify the change. The previous key has not been replaced."
+  ],
+  "SshHostKeyRejected": [
+    "Nie zaakceptowano klucza serwera. Połączenie przerwano.",
+    "The server key was not accepted. Connection stopped."
+  ],
+  "SshAuthentication": [
+    "Serwer odrzucił dane logowania. Sprawdź użytkownika, hasło lub klucz i spróbuj ponownie.",
+    "The server rejected the credentials. Check the username, password or private key and try again."
+  ],
+  "SshNetwork": [
+    "Nie udało się połączyć z serwerem lub utracono sieć. Sprawdź adres, port i dostępność serwera.",
+    "Could not connect to the server or the network connection was lost. Check the address, port and server availability."
+  ],
+  "SshTimeout": [
+    "Upłynął czas na połączenie lub potwierdzenie klucza. Spróbuj ponownie.",
+    "Connection or host-key approval timed out. Try again."
+  ],
+  "SshInvalidKey": [
+    "Nie można odczytać klucza prywatnego. Sprawdź plik, jego format i passphrase.",
+    "Could not read the private key. Check the file, format and passphrase."
+  ],
+  "SshProtocol": [
+    "Serwer nie otworzył interaktywnego terminala lub wystąpił błąd protokołu SSH.",
+    "The server did not open an interactive terminal or an SSH protocol error occurred."
+  ],
+  "SshOutputOverflow": [
+    "Terminal nie nadążał z odbieraniem danych. Sesję zamknięto, aby nie gubić danych.",
+    "The terminal could not keep up with incoming data. The session was closed to avoid silently losing data."
+  ],
+  "SshStorageError": [
+    "Nie można zweryfikować magazynu zaufanych kluczy. Zachowano oryginalny plik i zablokowano połączenie.",
+    "Could not verify the trusted host-key store. The original file was preserved and the connection was blocked."
+  ],
+  "HistoryError": [
+    "Nie zapisano historii połączenia",
+    "Connection history could not be saved"
+  ],
+  "WriteError": [
+    "Nie udało się wysłać danych",
+    "Could not send terminal input"
+  ],
+  "InputOverflow": [
+    "Zbyt dużo danych wejściowych; połączenie przerwane",
+    "Too much queued input; connection stopped"
+  ],
+  "ClipboardError": [
+    "Schowek jest niedostępny",
+    "Clipboard is unavailable"
+  ],
+  "PasteTooLarge": [
+    "Wklejany tekst jest zbyt duży (limit 64 KB). Podziel go na mniejsze fragmenty.",
+    "Pasted text exceeds the 64 KB limit. Split it into smaller parts."
   ]
 }

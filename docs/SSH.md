@@ -1,5 +1,13 @@
 # Etap 3A · transport SSH, bez integracji terminala
 
+**Aktualizacja 3B (0.3.0-preview.2):** terminal i dialogi są już podłączone do interfejsu. Opis „Następny krok — 3B” na końcu dokumentu jest zapisem planu z poprzedniego podetapu. Aktualny wynik i ograniczenia opisuje PROGRESS.md.
+
+Wybrano XTerm.NET 1.0.12 jako stabilny, niezależny od wersji Avalonia silnik VT ([źródło](https://github.com/tomlm/XTerm.NET)). Gotowy TerminalControl Iciclecreek w zgodnej linii był nastawiony na lokalny PTY i uruchamianie procesów, więc używamy bezpośrednio silnika z własnym adapterem renderowania/wejścia; nie uruchamiamy lokalnej powłoki. Wszystkie modyfikacje bufora i renderowanie odbywają się na wątku UI, a odbiór SSH czeka na ich przetworzenie. Silnik generuje sekwencje klawiszy i odpowiedzi VT, adapter nie sprowadza strumienia SSH do zwykłych linii tekstu.
+
+Pełny test okna SSH wymaga ustawienia TERMSY_TEST_NODE **przed kompilacją** (także przy dotnet test). Włącza to symbol SSH_UI_TESTS; bez niego test jest oznaczony jako pominięty, a nie zaliczany bez wykonania. Trzy testy samego transportu zachowują runtime opt-in z poprzedniej wersji. Przykład: `$env:TERMSY_TEST_NODE=(Get-Command node).Source; dotnet test -c Release`.
+
+Klawiatura: Ctrl+T/W/Tab to skróty aplikacji. Ctrl+C kopiuje aktywne zaznaczenie, w pozostałych przypadkach wysyła ETX do sesji. Ctrl+Shift+C kopiuje; Ctrl+V, Ctrl+Shift+V i Shift+Insert wklejają. Przy włączonym raportowaniu myszy Shift pozwala wybrać tekst lokalnie. Nie obsługujemy automatycznych żądań serwera odczytujących schowek ani manipulujących lokalnym oknem. Tytuł karty pochodzi z konfiguracji hosta, nie z niezweryfikowanego zdalnego OSC.
+
 SSH.NET 2026.0.0 (MIT), stabilna wersja już dostępna w środowisku, wybrana po sprawdzeniu [NuGet](https://www.nuget.org/packages/SSH.NET/2026.0.0). Korzystamy z ConnectAsync, HostKeyReceived, CreateShellStream i ChangeWindowSize; [kod biblioteki](https://github.com/sshnet/SSH.NET) potwierdza żądania PTY/shell i obsługę window-change. Bez własnej implementacji kryptografii. Nie dodajemy SFTP, agentów SSH ani wykonywania komend exec.
 
 ## Bezpieczeństwo i transport

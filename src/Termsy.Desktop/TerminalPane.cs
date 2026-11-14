@@ -1,0 +1,83 @@
+using System.Text;
+using System.Threading.Channels;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Termsy.Core;
+namespace Termsy.Desktop;
+
+public enum ConnectionState { AwaitingCredentials, Connecting, Connected, Disconnected, Error }
+public sealed class TerminalPane : DockPanel, IAsyncDisposable
+{
+    readonly Host host;readonly ISshConnector connector;readonly Func<CancellationToken,Task<string?>> credentials;
+    readonly Func<HostKeyChallenge,CancellationToken,Task<bool>> approve;
+    readonly Func<Host,Task> recordSuccess;readonly Func<Exception,CancellationToken,Task> showError;readonly Func<string,string> localize;
+    readonly TextBlock status=new(){VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,Foreground=Brushes.White};
+    readonly Button stop=new(){MinHeight=28},retry=new(){MinHeight=28};readonly ScrollBar scroll=new(){Orientation=Orientation.Vertical,Width=10,Opacity=0};
+    readonly DispatcherTimer scrollIdle=new(){Interval=TimeSpan.FromMilliseconds(750)};
+    CancellationTokenSource? attempt;ISshSession? session;Task running=Task.CompletedTask;bool disposed,updatingScroll;TerminalSize size=new(80,24);
+    public SshTerminalView Terminal {get;}=new();
+    public ConnectionState State {get;private set;}=ConnectionState.Disconnected;
+    public string? Warning {get;private set;}
+    public event Action? Changed;
+    public Task Completion=>running;
+    public TerminalPane(Host host,ISshConnector connector,Func<CancellationToken,Task<string?>> credentials,Func<HostKeyChallenge,CancellationToken,Task<bool>> approve,Func<Host,Task> recordSuccess,Func<Exception,CancellationToken,Task> showError,Func<string,string> localize,Preferences preferences)
+    {
+        this.host=host;this.connector=connector;this.credentials=credentials;this.approve=approve;this.recordSuccess=recordSuccess;this.showError=showError;this.localize=localize;
+        Background=Brush.Parse("#070A10");LastChildFill=true;
+        var toolbar=new DockPanel{Margin=new Avalonia.Thickness(10,3),LastChildFill=true};
+        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};actions.Children.Add(stop);actions.Children.Add(retry);SetDock(actions,Dock.Right);toolbar.Children.Add(actions);toolbar.Children.Add(status);SetDock(toolbar,Dock.Top);Children.Add(toolbar);
+        SetDock(scroll,Dock.Right);Children.Add(scroll);Children.Add(Terminal);
+        stop.Click+=async(_,_)=>await StopAsync();retry.Click+=(_,_)=>Start();
+        Terminal.Input+=QueueInput;Terminal.GridChanged+=s=>{size=s;pendingSize=s;resizeTimer.Stop();resizeTimer.Start();};
+        Terminal.ViewportChanged+=UpdateScroll;
+        Terminal.UiWarning+=key=>{Warning=key;UpdateStatus();};
+        scroll.Scroll+=(_,_)=>{if(!updatingScroll){Terminal.ScrollTo((int)scroll.Value);scroll.Opacity=1;scrollIdle.Stop();scrollIdle.Start();}};
+        scrollIdle.Tick+=(_,_)=>{scrollIdle.Stop();scroll.Opacity=0;};
+        Terminal.PointerWheelChanged+=(_,_)=>{scroll.Opacity=1;scrollIdle.Stop();scrollIdle.Start();};
+        resizeTimer.Tick+=async(_,_)=>{resizeTimer.Stop();if(session is {} current&&State==ConnectionState.Connected){try{await current.ResizeAsync(pendingSize);}catch(Exception e) when(e is SshFailureException or ObjectDisposedException){attempt?.Cancel();}}};
+        Apply(preferences);
+    }
+    readonly DispatcherTimer resizeTimer=new(){Interval=TimeSpan.FromMilliseconds(100)};TerminalSize pendingSize=new(80,24);
+    Channel<byte[]>? input;
+    void QueueInput(string text)
+    {
+        if(State!=ConnectionState.Connected||input is null||string.IsNullOrEmpty(text))return;
+        var bytes=Encoding.UTF8.GetBytes(text);if(bytes.Length>65536||!input.Writer.TryWrite(bytes)){Warning="InputOverflow";attempt?.Cancel();}
+    }
+    void UpdateScroll(){updatingScroll=true;scroll.Maximum=Terminal.Emulator.Buffer.YBase;scroll.ViewportSize=Terminal.Emulator.Rows;scroll.Value=Terminal.Emulator.Buffer.ViewportY;scroll.IsVisible=scroll.Maximum>0;updatingScroll=false;}
+    public void Apply(Preferences prefs){Terminal.Apply(prefs);UpdateStatus();}
+    void SetState(ConnectionState value){State=value;UpdateStatus();Changed?.Invoke();}
+    void UpdateStatus(){status.Text=$"{host.User}@{host.Address}:{host.Port}  ·  {localize(State.ToString())}"+(Warning is null?"":"  ·  "+localize(Warning));stop.Content=localize(State==ConnectionState.Connected?"Disconnect":"Cancel");retry.Content=localize("Reconnect");stop.IsEnabled=State is ConnectionState.AwaitingCredentials or ConnectionState.Connecting or ConnectionState.Connected;retry.IsEnabled=State is ConnectionState.Disconnected or ConnectionState.Error;}
+    public void Start(){if(disposed||!running.IsCompleted)return;running=RunAsync();}
+    async Task RunAsync()
+    {
+        attempt?.Dispose();attempt=new();var token=attempt.Token;Warning=null;input=Channel.CreateBounded<byte[]>(64);Task writes=Task.CompletedTask;
+        try {
+            SetState(ConnectionState.AwaitingCredentials);var secret=await credentials(token);if(secret is null){SetState(ConnectionState.Disconnected);return;}
+            token.ThrowIfCancellationRequested();SetState(ConnectionState.Connecting);
+            try{session=await connector.ConnectAsync(host,secret,size,approve,TimeSpan.FromMinutes(1),token);}finally{secret=null;}
+            token.ThrowIfCancellationRequested();SetState(ConnectionState.Connected);Terminal.Focus();
+            writes=WriteLoop(session,input.Reader,token);
+            try{await recordSuccess(host);}catch(Exception e) when(e is IOException or InvalidOperationException or UnauthorizedAccessException){Warning="HistoryError";UpdateStatus();}
+            await foreach(var bytes in session.ReadAllAsync(token)) {await Dispatcher.UIThread.InvokeAsync(()=>{if(!disposed)Terminal.Feed(bytes);});}
+            SetState(ConnectionState.Disconnected);
+        }catch(OperationCanceledException){if(!disposed)SetState(ConnectionState.Disconnected);}
+        catch(Exception e) when(e is SshFailureException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException){if(!disposed){SetState(ConnectionState.Error);await showError(e,token);}}
+        finally {
+            attempt.Cancel();input.Writer.TryComplete();
+            if(session is {} current){session=null;try{await current.DisposeAsync();}catch(Exception e) when(e is IOException or SshFailureException or ObjectDisposedException){}}
+            try{await writes;}catch(OperationCanceledException){}catch(SshFailureException){}
+            if(!disposed)UpdateStatus();
+        }
+    }
+    async Task WriteLoop(ISshSession current,ChannelReader<byte[]> reader,CancellationToken token)
+    {
+        try{await foreach(var bytes in reader.ReadAllAsync(token))await current.WriteAsync(bytes,token);}
+        catch(Exception e) when(e is SshFailureException or ObjectDisposedException){Warning="WriteError";attempt?.Cancel();}
+    }
+    public async Task StopAsync(){attempt?.Cancel();await running;}
+    public async ValueTask DisposeAsync(){if(disposed)return;disposed=true;Changed=null;resizeTimer.Stop();scrollIdle.Stop();attempt?.Cancel();await running;attempt?.Dispose();Terminal.Dispose();}
+}

@@ -62,6 +62,7 @@ public class SshTests : IDisposable
     {
         await using var server=await Server.StartAsync();var host=new Host("Fixture","127.0.0.1","termsy-test",server.Port);var store=new KnownHostStore(directory);var connector=new SshConnector(store);
         var denied=await Assert.ThrowsAsync<SshFailureException>(()=>connector.ConnectAsync(host,server.Password,new(80,24),(_,_)=>Task.FromResult(false),TimeSpan.FromSeconds(8)));Assert.Equal(SshFailureKind.HostKeyRejected,denied.Kind);
+        var timed=await Assert.ThrowsAsync<SshFailureException>(()=>connector.ConnectAsync(host,server.Password,new(80,24),(_,_)=>new TaskCompletionSource<bool>().Task,TimeSpan.FromSeconds(1)));Assert.Equal(SshFailureKind.Timeout,timed.Kind);
         var bad=await Assert.ThrowsAsync<SshFailureException>(()=>connector.ConnectAsync(host,"incorrect",new(80,24),Yes,TimeSpan.FromSeconds(8)));Assert.Equal(SshFailureKind.Authentication,bad.Kind);
         var path=Path.Combine(directory,"known-hosts.json");using var doc=JsonDocument.Parse(await File.ReadAllTextAsync(path));var algorithm=doc.RootElement.GetProperty("Entries")[0].GetProperty("Algorithm").GetString();
         await File.WriteAllTextAsync(path,JsonSerializer.Serialize(new{Schema=1,Entries=new[]{new{Address="127.0.0.1",Port=server.Port,Algorithm=algorithm,Key=Convert.ToBase64String(new byte[]{8,9})}}}));
@@ -83,8 +84,8 @@ public class SshTests : IDisposable
         var decoder=Encoding.UTF8.GetDecoder();var text=new StringBuilder();
         while(await output.MoveNextAsync()){var chars=new char[Encoding.UTF8.GetMaxCharCount(output.Current.Length)];var count=decoder.GetChars(output.Current.Span,chars,false);text.Append(chars,0,count);if(text.ToString().Contains(marker))return text.ToString();}throw new IOException("Fixture ended early.");
     }
-    sealed class LocalSshFactAttribute : FactAttribute {public LocalSshFactAttribute(){if(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TERMSY_TEST_NODE")))Skip="Set TERMSY_TEST_NODE to explicitly enable isolated loopback SSH fixture.";}}
-    sealed class Server : IAsyncDisposable
+    internal sealed class LocalSshFactAttribute : FactAttribute {public LocalSshFactAttribute(){if(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TERMSY_TEST_NODE")))Skip="Set TERMSY_TEST_NODE to explicitly enable isolated loopback SSH fixture.";}}
+    internal sealed class Server : IAsyncDisposable
     {
         readonly Process process;public int Port;public string Password=Guid.NewGuid().ToString("N");public string EncryptedKey="";
         Server(Process process)=>this.process=process;

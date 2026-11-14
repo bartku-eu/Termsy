@@ -1,5 +1,19 @@
 # Postęp
 
+## Etap 3B · 0.3.0-preview.2
+
+Interfejs jest podłączony do silnika SSH. Host otwiera terminal w bieżącej karcie. Sekret odczytywany z systemowego magazynu lub podawany w maskowanym oknie (bez zapisu tymczasowego hasła). Po błędzie uwierzytelniania reconnect pozwala podać nowe dane zamiast ponownie wysyłać odrzucony zapisany sekret. Nieznany klucz wymaga osobnej, domyślnie nieakceptującej decyzji z fingerprintem; zmieniony klucz blokuje połączenie i pokazuje oba fingerprinty.
+
+XTerm.NET 1.0.12 (MIT) jest silnikiem parsera/bufora VT. SshTerminalView rysuje bufor w Avalonia i generuje wejście zgodne z trybami emulatora. Brak lokalnych procesów powłoki, TextBoxa terminalowego i automatycznych komend. Obsługiwane: ANSI/kolory/truecolor, Unicode, nadpisywanie/kursor/czyszczenie, bufor alternatywny, klawisze specjalne, Ctrl+C, zaznaczanie, schowek, bracketed paste, rolka i resize PTY. Polecenia serwera dotyczące lokalnego okna/schowka nie są wykonywane.
+
+TerminalPane pozostaje w pamięci per karta podczas nawigacji. Niezależne sesje i kolejki wejścia; disconnect/reconnect oraz cancel. Zamknięcie karty/okna anuluje dialogi i połączenia oraz oczekuje na sprzątanie. Ustawienia otwierają osobną kartę, aby nie zastępować terminala. Historia dopisywana po otwarciu rzeczywistej sesji; błąd zapisu historii nie zrywa SSH.
+
+Weryfikacja Windows: 58 testów zaliczonych z włączonym fixture. Test UI prowadzi przez okno fingerprintu do prawdziwego serwera SSH loopback, wpisuje Unicode, przełącza karty, tworzy dwie niezależne sesje, rozłącza jedną, łączy ponownie i zamyka karty/okno. Testy anulowania hasła, parsera VT i schowka, historii oraz poprzedniej regresji pozostają zielone. Na natywnym Windows obejrzano renderer ze specjalną, oznaczoną próbką ANSI/Unicode (osobny harness QA, bez danych użytkownika). Nie nawiązywano połączeń z hostami użytkownika.
+
+Brak walidacji na Linux/prawdziwym OpenSSH oraz vim/tmux. Pełna macierz DPI, sprzętowy dotyk, rozbudowana IME i nietypowe tryby klawiatury wymagają dalszych testów. Podstawowy renderer nie implementuje obrazów Sixel/Kitty ani specjalnych podwójnych wysokości linii DEC. Wklejanie ograniczone do 64 KB i zgłasza przekroczenie bez wysyłania fragmentu. Plik z zaufanym kluczem po zmianie nie jest automatycznie czyszczony/zastępowany; wymagana niezależna weryfikacja administratora.
+
+Lokalny folder Windows: artifacts/stage3b-win-x64-fd. Bez GitHub, ZIP-ów i wydań. Następnie ocena realnych połączeń przez użytkownika i dopracowanie/testy platformowe w etapie 4.
+
 ## Etap 3A · 0.3.0-preview.1
 
 Zakończony pierwszy podetap: kontrakty sesji SSH, SSH.NET 2026.0.0, magazyn zaufanych kluczy serwerów TOFU z jawną zgodą na nieznany klucz i blokowaniem zmiany, PTY, surowe wejście/wyjście, resize, timeout/anulowanie, błędy i sprzątanie po zerwaniu sieci. Szczegóły, zależności i uruchamianie testów: SSH.md.

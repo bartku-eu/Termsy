@@ -65,6 +65,13 @@ public class PersistenceTests : IDisposable
         await File.WriteAllTextAsync(HostsPath,original);await Assert.ThrowsAsync<InvalidDataException>(()=>new JsonHostRepository(root).LoadAsync());
         Assert.False(File.Exists(HostsPath+".schema1.bak"));Assert.Equal(original,await File.ReadAllTextAsync(HostsPath));
     }
+    [Fact] public async Task SuccessfulConnectionRecordsHistoryButStaleIdentityDoesNot()
+    {
+        var w=new Workspace(new JsonHostRepository(root));await w.LoadAsync();var host=new Host("History","localhost","tester");await w.SaveHostAsync(host);
+        await w.RecordSuccessfulConnectionAsync(host with{Address="different.example"});Assert.Null(w.Hosts[0].LastConnectedAt);
+        await w.RecordSuccessfulConnectionAsync(host);Assert.NotNull(w.Hosts[0].LastConnectedAt);
+        var reopened=new Workspace(new JsonHostRepository(root));await reopened.LoadAsync();Assert.Equal(w.Hosts[0].LastConnectedAt,reopened.Hosts[0].LastConnectedAt);
+    }
     [Fact] public async Task HistoryMetadataSurvivesReloadWithoutInventingConnections()
     {
         var repo=new JsonHostRepository(root);await repo.LoadAsync();var date=DateTimeOffset.UtcNow.AddDays(-2);var host=new Host("History","localhost","tester") {LastConnectedAt=date};

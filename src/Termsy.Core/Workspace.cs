@@ -44,8 +44,18 @@ public class Workspace : INotifyPropertyChanged
     public void MoveTab(Tab tab, int destination) { var source = Tabs.IndexOf(tab); if(source < 0 || destination < 0 || destination >= Tabs.Count || source == destination) return; Tabs.Move(source,destination); Changed(); }
     public void Close(Tab tab) { var index = Tabs.IndexOf(tab); if (index < 0) return; Tabs.Remove(tab); if (Tabs.Count == 0) Tabs.Add(new()); if (Active == tab) Active = Tabs[Math.Min(index,Tabs.Count-1)]; Changed(); }
     public void Navigate(string view) { Active.View = view; Changed(); }
-    // Static preview used by UI tests only. Production UI keeps SSH unavailable in stage 2.
+    // The view owns each session; the workspace owns the host/tab association.
     public void Connect(Host host) { Active.Host = host; Navigate("Terminal"); }
+    public void Refresh() => Changed();
+    public async Task RecordSuccessfulConnectionAsync(Host connected)
+    {
+        await mutations.WaitAsync();
+        try {
+            EnsureWritable();var current=data.Hosts.FirstOrDefault(h=>h.Id==connected.Id);
+            if(current is null||current.Address!=connected.Address||current.Port!=connected.Port||current.User!=connected.User||current.Auth!=connected.Auth||current.KeyPath!=connected.KeyPath)return;
+            await CommitAsync(data.Hosts.Select(h=>h.Id==connected.Id?h with{LastConnectedAt=DateTimeOffset.UtcNow}:h).ToArray(),[]);Changed();
+        }finally{mutations.Release();}
+    }
     public IEnumerable<Host> Search(string query) => Hosts.Where(h => $"{h.Name} {h.Address} {h.User} {h.Port}".Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
     public static bool Valid(string name, string host, string user, string port)
     {

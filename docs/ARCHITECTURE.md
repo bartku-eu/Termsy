@@ -1,5 +1,7 @@
 # Architektura · etap 2
 
+Aktualizacja 3B: MainWindow.Ssh obsługuje kontrolowane dialogi i cykl życia kart; TerminalPane przechowuje sesję i widok niezależnie od aktywnej karty. SshTerminalView jest adapterem renderowania/input do XTerm.NET. DI rejestruje rzeczywisty connector i magazyn sekretów. Stan i renderowanie wyłącznie na UI, sieć oraz disposal na workerach. Historyczny opis braku połączeń poniżej dotyczy etapu 2.
+
 Aktualizacja 3A: Core dodaje ISshConnector/ISshSession i IHostKeyVerifier; Infrastructure dodaje SshConnector (SSH.NET) i KnownHostStore. Silnik nie jest jeszcze wywoływany z UI, aby nie uruchamiać połączenia bez emulatora VT i okien świadomej akceptacji. Szczegóły w SSH.md; poniższy opis interfejsu etapu 2 pozostaje aktualny.
 
 Core: Workspace zarządza kartami i katalogiem hostów, udostępnia kolekcję tylko do odczytu oraz asynchroniczne operacje zapisu. Zmiany katalogu są serializowane, a widok aktualizuje się po udanym zapisie. Host ma stałe Id, metadane uwierzytelniania, opcjonalny SecretId oraz LastConnectedAt. Żadna właściwość modelu nie przechowuje hasła.

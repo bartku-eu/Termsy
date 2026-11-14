@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-preview.2 · etap 3B
+
+- Przycisk Połącz uruchamia rzeczywistą sesję SSH w bieżącej karcie.
+- Maskowane okno hasła/passphrase, odczyt magazynu systemowego, jawne potwierdzenie fingerprintu i ostrzeżenie o zmianie klucza.
+- XTerm.NET 1.0.12 z adapterem renderowania i wejścia Avalonia, bez lokalnej powłoki i bez TextBoxa udającego terminal.
+- ANSI/VT, Unicode, kolory, kursor, bufor alternatywny, klawisze specjalne, Ctrl+C, zaznaczenie/kopiowanie/wklejanie i przewijanie.
+- Trwały widok i izolowana sesja każdej karty, stany połączenia, cancel/disconnect/reconnect, resize i cleanup przy zamykaniu.
+- Historia zapisywana po rzeczywistym otwarciu PTY; ustawienia w osobnej karcie podczas trwania sesji.
+- 58 testów, w tym pełna ścieżka UI → fingerprint → lokalne SSH → terminal → dwie sesje → reconnect → zamknięcie.
+
 ## 0.3.0-preview.1 · etap 3A
 
 - Silnik SSH.NET: hasło/klucz, PTY, surowe bajty, resize i izolowane sesje.

@@ -43,9 +43,10 @@ public sealed class SshConnector(IHostKeyVerifier verifier) : ISshConnector
                 var session=new Session(client,info,auth,key,shell);client=null;info=null;auth=null;key=null;
                 return (ISshSession)session;
             } catch(Exception error) {
-                if(verificationError is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(verificationError).Throw();
                 if(cancellationToken.IsCancellationRequested)throw new OperationCanceledException(cancellationToken);
+                if(verificationError is not null and not OperationCanceledException)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(verificationError).Throw();
                 if(deadline.IsCancellationRequested||error is SshOperationTimeoutException)throw new SshFailureException(SshFailureKind.Timeout);
+                if(verificationError is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(verificationError).Throw();
                 if(error is SshFailureException)throw;
                 throw new SshFailureException(error is SshAuthenticationException?SshFailureKind.Authentication:error is SocketException or SshConnectionException?SshFailureKind.Network:SshFailureKind.Protocol);
             } finally {client?.Dispose();auth?.Dispose();key?.Dispose();}

@@ -13,7 +13,7 @@ using Avalonia.VisualTree;
 using System.Text.Json;
 using Termsy.Core;
 namespace Termsy.Desktop;
-public class MainWindow : Window
+public partial class MainWindow : Window
 {
     readonly Workspace vm; readonly IPreferencesStore store; Preferences prefs;
     Dictionary<string,string[]> strings;
@@ -25,9 +25,9 @@ public class MainWindow : Window
     IBrush Panel => Brush(light ? "#FFFFFF" : "#141828"); IBrush Muted => Brush(light ? "#676B8C" : "#A7ACCD");
     static IBrush Brush(string color) => Avalonia.Media.Brush.Parse(color);
     string L(string key) => strings.TryGetValue(key,out var values) ? values[prefs.Language == "en" ? 1 : 0] : key;
-    public MainWindow(Workspace workspace, IPreferencesStore preferences)
+    public MainWindow(Workspace workspace, IPreferencesStore preferences, ISshConnector? connector=null,ISecretStore? secretStore=null)
     {
-        vm = workspace; store = preferences;
+        vm = workspace; store = preferences;sshConnector=connector;sshSecrets=secretStore??new UnavailableSecretStore();
         try {prefs=store.Load();} catch(Exception e) when(e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) {prefs=new();preferencesWritable=false;}
         DataContext = vm;
         using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("Termsy.Desktop.Resources.Strings.json")!;
@@ -41,13 +41,14 @@ public class MainWindow : Window
         PositionChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets);
         Opened += (_, _) => UpdateWindowInsets();
         Opened += async (_, _) => {if(!vm.IsLoaded)await RunAsync(vm.LoadAsync,"LoadError");};
-        KeyDown += (_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T) vm.Add(); if(e.Key == Key.W) vm.Close(vm.Active); if(e.Key == Key.Tab) vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]); } };
+        Closing+=OnClosingSsh;
+        AddHandler(KeyDownEvent,(_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T){vm.Add();e.Handled=true;} if(e.Key == Key.W){_=CloseTabAsync(vm.Active);e.Handled=true;} if(e.Key == Key.Tab){vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]);e.Handled=true;} } },RoutingStrategies.Tunnel);
         Render();
     }
     TextBlock Text(string value, double size = 14, IBrush? color = null) => new() { Text = value, FontSize = size, Foreground = color ?? Foreground, VerticalAlignment = VerticalAlignment.Center };
     async Task NoticeAsync(string key)
     {
-        var dialog=new Window {Title=L("Notice"),Width=460,SizeToContent=SizeToContent.Height,CanResize=false,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var dialog=new Window {RequestedThemeVariant=RequestedThemeVariant,Title=L("Notice"),Width=460,SizeToContent=SizeToContent.Height,CanResize=false,WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var message=Text(L(key));message.TextWrapping=TextWrapping.Wrap;
         dialog.Content=new Border {Padding=new Thickness(22),Child=Stack(message,Button(L("Close"),dialog.Close))};
         await dialog.ShowDialog(this);
@@ -63,7 +64,6 @@ public class MainWindow : Window
         var button=Button(label,()=>{},primary);
         button.Click+=async (_,_)=>{button.IsEnabled=false;try{await action();}finally{button.IsEnabled=true;}};return button;
     }
-    void RequestConnect() => _=NoticeAsync("SshUnavailable");
     Button Button(string text, Action action, bool primary = false) { var b = new Button { Content = text, MinHeight = 40, Padding = new Thickness(14,8), CornerRadius = new CornerRadius(8), Background = primary ? Brush("#7136FF") : Panel, Foreground = primary ? Brushes.White : Foreground, BorderBrush = Brush(light ? "#E2DFFA" : "#2B304A"), BorderThickness = new Thickness(1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
     void UpdateWindowInsets()
     {
@@ -135,6 +135,7 @@ public class MainWindow : Window
     Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(light ? "#E5E3F4" : "#272B42") };
     void Render()
     {
+        SynchronizeSessions();
         RequestedThemeVariant = prefs.Theme switch { "Light" => ThemeVariant.Light, "Dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
         light = ActualThemeVariant == ThemeVariant.Light;
         Background = Brushes.Transparent; TransparencyBackgroundFallback = Surface; body.Background = Surface;
@@ -143,16 +144,16 @@ public class MainWindow : Window
         root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(8,0) };
         var bar = new DockPanel { Name = "TitleBar", Height = 40, Background = Brush(light ? "#CDE4DDF5" : "#CD211831"), LastChildFill = true };
         var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, Margin = new Thickness(4,0), VerticalAlignment = VerticalAlignment.Center };
-        chrome.Children.Add(IconButton("⚙",L("Settings"),()=>vm.Navigate("Settings"))); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
+        chrome.Children.Add(IconButton("⚙",L("Settings"),OpenSettings)); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
         DockPanel.SetDock(chrome,Dock.Right); bar.Children.Add(chrome);
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(14,0,18,0) }; brand.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico"))), Width = 26, Height = 26 }); var brandText = Text("Termsy",15); brandText.FontWeight = FontWeight.Bold; brand.Children.Add(brandText); DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
         foreach(var tab in vm.Tabs) {
             var active = tab == vm.Active;
             var row = new DockPanel();
-            var close = IconButton("×",L("CloseTab"),()=>vm.Close(tab)); close.Name = "TabClose"; close.Width = 24; close.Height = 34;
+            var close = IconButton("×",L("CloseTab"),()=>_=CloseTabAsync(tab)); close.Name = "TabClose"; close.Width = 24; close.Height = 34;
             var closeIcon = (Avalonia.Controls.Shapes.Path)close.Content!; closeIcon.RenderTransform = new ScaleTransform(.5,.5); closeIcon.RenderTransformOrigin = RelativePoint.Center;
             DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
-            var caption = IconButton(tab.View == "Terminal" ? "●  " + tab.Host?.Name : L(tab.View),L(tab.View),()=>{}); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 110; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = Foreground; caption.Padding = new Thickness(16,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
+            var caption = IconButton(TabTitle(tab),TabHint(tab),()=>{}); caption.Name = "TabCaption"; caption.Width = double.NaN; caption.MinWidth = 110; caption.MaxWidth = 210; caption.FontSize = 14; caption.Foreground = Foreground; caption.Padding = new Thickness(16,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
             caption.Tag = tab;
             caption.HorizontalContentAlignment = HorizontalAlignment.Left;
             var surface = new TabSurface { Name = "TabSurface", IsActive = active, ZIndex = active ? 1 : 0, Child = row, CornerRadius = new CornerRadius(8,8,0,0), Background = active ? Surface : Panel, Margin = new Thickness(0,6,0,0), Height = 34 };
@@ -162,8 +163,9 @@ public class MainWindow : Window
         var tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         bar.Children.Add(tabScroll); EnableTitleBarDragging(bar);
         DockPanel.SetDock(bar,Dock.Top); root.Children.Add(bar);
-        var status = Text(L(!vm.IsLoaded?"Loading":vm.LoadFailed?"LoadError":vm.SecretCleanupPending?"CleanupPending":!preferencesWritable?"PreferencesError":"Stage2"),11,Muted); status.TextWrapping=TextWrapping.Wrap;status.Margin = new Thickness(22,8); var footer = new Border { Child = status, Background = Surface }; DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
-        body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>Terminal(), _=>Home() };
+        var status = Text(L(!vm.IsLoaded?"Loading":vm.LoadFailed?"LoadError":vm.SecretCleanupPending?"CleanupPending":!preferencesWritable?"PreferencesError":"Stage3"),11,Muted); status.TextWrapping=TextWrapping.Wrap;status.Margin = new Thickness(22,8); var footer = new Border { Child = status, Background = Surface }; DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
+        foreach(var pane in panes.Values)pane.Apply(prefs);
+        body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>panes.TryGetValue(vm.Active,out var terminal)?terminal:Text(L("Disconnected")), _=>Home() };
         root.Children.Add(body);
     }
     Control Page(Control child) => new TransientScrollViewer { Content = new Border { Padding = new Thickness(30,24), Child = child }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
@@ -199,14 +201,14 @@ public class MainWindow : Window
     Control HostCard(Host h)
     {
         var p = new StackPanel { Spacing = 10 };
-        var top = new DockPanel(); var star = AsyncButton("★",async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));}); star.Foreground = Brush("#FFBF3F"); DockPanel.SetDock(star,Dock.Right); top.Children.Add(star); top.Children.Add(Text("▤   " + h.Name,16)); p.Children.Add(top); p.Children.Add(Text(h.Address,14,Muted)); p.Children.Add(Button(L("Connect"),RequestConnect)); return Card(p,14);
+        var top = new DockPanel(); var star = AsyncButton("★",async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));}); star.Foreground = Brush("#FFBF3F"); DockPanel.SetDock(star,Dock.Right); top.Children.Add(star); top.Children.Add(Text("▤   " + h.Name,16)); p.Children.Add(top); p.Children.Add(Text(h.Address,14,Muted)); p.Children.Add(Button(L("Connect"),()=>RequestConnect(h))); return Card(p,14);
     }
     Control HostRow(Host h,bool actions)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
-        grid.Children.Add(Button("▤   " + h.Name + "     ·     " + h.Address + (actions ? "     ·     " + h.User + ":" + h.Port : h.LastConnectedAt is {} used?"     ·     "+used.LocalDateTime.ToString("g"):""),RequestConnect));
+        grid.Children.Add(Button("▤   " + h.Name + "     ·     " + h.Address + (actions ? "     ·     " + h.User + ":" + h.Port : h.LastConnectedAt is {} used?"     ·     "+used.LocalDateTime.ToString("g"):""),()=>RequestConnect(h)));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 }; buttons.Children.Add(AsyncButton(h.Favorite ? "★" : "☆",async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));}));
-        if(actions) { var menu = new ContextMenu(); foreach(var key in new[]{"Connect","Edit","Duplicate","Delete"}) { var item = new MenuItem { Header = L(key) }; item.Click += async (_,_) => { if(key == "Connect") RequestConnect(); if(key == "Edit") { editing=h; vm.Navigate("Form"); } if(key=="Duplicate") await RunAsync(()=>vm.DuplicateAsync(h)); if(key=="Delete") { var dialog = new Window { Title=L("Delete"), Width=390, Height=210, WindowStartupLocation=WindowStartupLocation.CenterOwner, CanResize=false }; var yes=Button(L("Delete"),()=>dialog.Close(true),true); var no=Button(L("Cancel"),()=>dialog.Close(false)); var question=Text(L("Confirm")+"\n"+h.Name);question.TextWrapping=TextWrapping.Wrap;dialog.Content = new Border { Padding=new Thickness(22), Child=Stack(question,yes,no) }; if(await dialog.ShowDialog<bool>(this)) await RunAsync(()=>vm.DeleteAsync(h)); } }; menu.Items.Add(item); } var more=Button("⋯",()=>{}); more.Click += (_,_)=>menu.Open(more); buttons.Children.Add(more); }
+        if(actions) { var menu = new ContextMenu(); foreach(var key in new[]{"Connect","Edit","Duplicate","Delete"}) { var item = new MenuItem { Header = L(key) }; item.Click += async (_,_) => { if(key == "Connect") RequestConnect(h); if(key == "Edit") { editing=h; vm.Navigate("Form"); } if(key=="Duplicate") await RunAsync(()=>vm.DuplicateAsync(h)); if(key=="Delete") { var dialog = new Window { RequestedThemeVariant=RequestedThemeVariant,Title=L("Delete"), Width=390, Height=210, WindowStartupLocation=WindowStartupLocation.CenterOwner, CanResize=false }; var yes=Button(L("Delete"),()=>dialog.Close(true),true); var no=Button(L("Cancel"),()=>dialog.Close(false)); var question=Text(L("Confirm")+"\n"+h.Name);question.TextWrapping=TextWrapping.Wrap;dialog.Content = new Border { Padding=new Thickness(22), Child=Stack(question,yes,no) }; if(await dialog.ShowDialog<bool>(this)) await RunAsync(()=>vm.DeleteAsync(h)); } }; menu.Items.Add(item); } var more=Button("⋯",()=>{}); more.Click += (_,_)=>menu.Open(more); buttons.Children.Add(more); }
         Grid.SetColumn(buttons,1); grid.Children.Add(buttons); return grid;
     }
     Control Hosts()
@@ -253,12 +255,5 @@ public class MainWindow : Window
         var colors=new StackPanel {Orientation=Orientation.Horizontal,Spacing=14};foreach(var color in new[]{"#9970FF","#159AFF","#39D789","#FFC044","#FF4A80"}) {var b=Button(prefs.Color==color?"●":"○",()=>Update(prefs with {Color=color}));b.Foreground=Brush(color);colors.Children.Add(b);}
         var version=typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion;
         return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/baciany/Termsy",13,Muted)))) });
-    }
-    Control Terminal()
-    {
-        var h=vm.Active.Host!;
-        var output=Text("Linux debian 6.1.0-18-amd64\n\n\n     _,met$$$$$gg.         Debian GNU/Linux 12 (bookworm)\n  ,g$$$$$$$$$$$$$$$P.\n ,g$$P\"     \"\"\"Y$$.       Hostname: " + h.Name + "\n,$$P'              `$$$.    IP Address: " + h.Address + "\n',$$P       ,ggs.     `$$b:  Uptime: 5 days, 2 hours\n`d$$'     ,$P\"'   .    $$$   CPU: Intel(R) N100 (4)\n $$P      d$'     ,    $$P   Memory: 1.4GiB / 11.6GiB\n $$:      $$.   -    ,d$$'   Disk: 32G / 118G (27%)\n $$;      Y$b._   _,d$P'\n Y$$.    `.`\"Y$$$$P\"'\n `$$b      \"-.__\n  `Y$$\n   `Y$$.\n     `$$b.\n       `Y$$b.\n          `\"Y$b._\n\n" + L("TerminalDemo") + "\n\n" + h.User + "@debian:~$ ▌",prefs.FontSize,Brush(prefs.Color));
-        output.FontFamily=new FontFamily(prefs.Font); output.TextWrapping=TextWrapping.NoWrap;
-        return new Border {Margin=new Thickness(10),Padding=new Thickness(22),CornerRadius=new CornerRadius(10),Background=Brush("#070A10"),Child=new TransientScrollViewer {Content=output,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto}};
     }
 }

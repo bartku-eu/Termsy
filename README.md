@@ -1,10 +1,10 @@
-# Termsy · 0.3.0-preview.4
+# Termsy · 0.3.0-preview.5
 
 Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 3B: działający terminal SSH w kartach**, z oknem hasła/passphrase i świadomą akceptacją klucza serwera. Przetestowany na izolowanym serwerze loopback. Dane demo istnieją wyłącznie w testach.
 
 ## Uruchomienie
 
-Aktualny build Windows: artifacts/stage4-ui-preview4-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
+Aktualny build Windows: artifacts/stage4-ui-preview5-win-x64-fd/Termsy.Desktop.exe. Uruchamiaj EXE w jego folderze, razem z bibliotekami. Wymagany .NET Runtime 10 x64, nie .NET Framework 4.x. Zgodnie z decyzją użytkownika nie tworzymy ZIP-ów ani wydań do ukończenia projektu.
 
 Kod: dotnet restore, dotnet build, dotnet test; uruchomienie: dotnet run --project src/Termsy.Desktop.
 
@@ -12,7 +12,7 @@ Linux wymaga bibliotek graficznych Avalonia (X11, fontconfig, libICE, libSM). Za
 
 ## Obsługa
 
-Nowe połączenie zapisuje host lokalnie. Lista hostów udostępnia menu ⋯ z edycją, duplikowaniem i usuwaniem (z potwierdzeniem). Gwiazdka zapisuje ulubione. Wyszukiwanie działa offline, sortowanie po nazwie. Karty można przestawiać; Ctrl+T, Ctrl+W, Ctrl+Tab.
+Nowe połączenie zapisuje host lokalnie. Lista hostów udostępnia menu ⋯ z edycją, duplikowaniem i usuwaniem (z potwierdzeniem). Gwiazdka zapisuje ulubione. Wyszukiwanie działa offline, sortowanie po nazwie. Karty można przestawiać i zamykać środkowym przyciskiem myszy; Ctrl+T, Ctrl+W, Ctrl+Tab. Zamknięcie ostatniej karty zamyka aplikację, z bezpiecznym sprzątaniem sesji SSH.
 
 Przycisk Połącz zamienia bieżącą kartę w terminal. Podaj hasło/passphrase lub użyj zapisanego sekretu; porównaj i zaakceptuj fingerprint przy pierwszym połączeniu. Zmieniony klucz jest blokowany. Historia zawiera tylko rzeczywiście otwarte sesje. Rozłącz i Połącz ponownie znajdują się w pasku stanu terminala. Zamykanie karty rozłącza tylko jej sesję. Otwarcie ustawień nie zastępuje działającego terminala.
 

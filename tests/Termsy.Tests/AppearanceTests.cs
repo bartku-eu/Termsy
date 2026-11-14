@@ -27,6 +27,23 @@ public class AppearanceTests
             Assert.DoesNotContain(w.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text?.StartsWith("Agent SSH:")==true);
         }finally{terminal.Dispose();w.Close();}
     }
+    [AvaloniaFact] public void CursorColorsShowLargeTerminalSamplesAndSaveSelection()
+    {
+        var vm=TestWorkspace.Create();var prefs=new CapturingPrefs();var w=new MainWindow(vm,prefs);w.Show();
+        try{
+            vm.Navigate("Settings");Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var choices=w.GetVisualDescendants().OfType<Button>().Where(b=>b.Name=="CursorColorChoice").ToArray();Assert.Equal(5,choices.Length);
+            foreach(var choice in choices){
+                Assert.True(choice.Bounds.Width>=170&&choice.Bounds.Height>=75);
+                var cursor=choice.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Name=="CursorColorPreview");
+                Assert.Equal(Color.Parse((string)choice.Tag!),((ISolidColorBrush)cursor.Foreground!).Color);
+            }
+            choices[1].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.True(SpinWait.SpinUntil(()=>prefs.Saved is not null,TimeSpan.FromSeconds(3)));
+            Assert.Equal("#159AFF",prefs.Saved!.Color);
+        }finally{w.Close();}
+    }
+    sealed class CapturingPrefs:IPreferencesStore{public Preferences? Saved;public Preferences Load()=>new();public void Save(Preferences p)=>Saved=p;}
     [Theory][InlineData("Midnight")][InlineData("Forest")][InlineData("Rose")]
     public void AlternativeThemesSurviveRestart(string theme)
     {

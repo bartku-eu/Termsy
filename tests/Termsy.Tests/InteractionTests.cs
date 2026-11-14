@@ -70,6 +70,25 @@ public class InteractionTests
             Assert.Single(vm.Tabs);Assert.Same(first,vm.Active);
         } finally {w.Close();}
     }
+    [AvaloniaTheory][InlineData("middle")][InlineData("close")][InlineData("shortcut")]
+    public void ClosingLastTabClosesWindow(string method)
+    {
+        var vm=TestWorkspace.Create();vm.Add();var active=vm.Active;var w=new MainWindow(vm,new Store());w.Show();
+        try {
+            var first=w.GetVisualDescendants().OfType<TabSurface>().First();
+            var point=first.TranslatePoint(new Point(first.Bounds.Width-45,18),w)!.Value;
+            w.MouseDown(point,MouseButton.Middle);w.MouseUp(point,MouseButton.Middle);Dispatcher.UIThread.RunJobs();
+            Assert.Single(vm.Tabs);Assert.Same(active,vm.Active);Assert.True(w.IsVisible);
+            if(method=="shortcut")w.KeyPressQwerty(PhysicalKey.W,RawInputModifiers.Control);
+            else {
+                Control target=method=="middle"?w.GetVisualDescendants().OfType<TabSurface>().Single():w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabClose");
+                point=target.TranslatePoint(new Point(target.Bounds.Width/2,target.Bounds.Height/2),w)!.Value;
+                var button=method=="middle"?MouseButton.Middle:MouseButton.Left;
+                w.MouseDown(point,button);w.MouseUp(point,button);
+            }
+            Dispatcher.UIThread.RunJobs();Assert.False(w.IsVisible);
+        }finally{w.Close();}
+    }
     [AvaloniaFact] public void WheelMovesPageInBothDirectionsAndShowsScrollbar()
     {
         var w=new MainWindow(TestWorkspace.Create(),new Store()) {Width=760,Height=560};w.Show();

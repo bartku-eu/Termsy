@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-preview.5 · podgląd kursora i zamykanie kart
+
+- Większe przyciski kolorów kursora (180 × 80 px), tekst terminala i kursor w wybranym kolorze, kod koloru oraz obramowanie aktualnego wyboru.
+- Środkowy przycisk myszy zamyka wskazaną kartę. Zamknięcie ostatniej karty przez mysz, krzyżyk lub Ctrl+W zamyka aplikację i sprząta sesje.
+- 71/71 testów Windows. Natywnie obejrzano ustawienia z podglądami kolorów w izolowanym harnessie QA.
+
 ## 0.3.0-preview.4 · poprawka kart
 
 - Kliknięcie i przeciąganie działają na całej powierzchni karty, także poza tytułem. Przycisk zamykania pozostaje oddzielną akcją.

@@ -1,5 +1,11 @@
 # Postęp
 
+## Podgląd kursora i zamykanie kart · 0.3.0-preview.5
+
+Większe, zawijane przyciski wyboru koloru pokazują próbkę tekstu terminala i kolorowy kursor, kod koloru oraz obramowanie aktualnego wyboru. Kliknięcie zapisuje kolor w preferencjach. Środkowy przycisk myszy zamyka wskazaną kartę bez wcześniejszego przełączania. Zamknięcie ostatniej karty każdą obsługiwaną metodą zamyka okno przez istniejącą ścieżkę anulowania i sprzątania SSH.
+
+Windows: 71/71 testów bez ostrzeżeń kompilacji, w tym środkowy przycisk na nieaktywnej karcie, ostatnia karta przez środkowy przycisk/krzyżyk/Ctrl+W oraz zapis wyboru koloru. Natywnie obejrzano ustawienia z próbkami w izolowanym harnessie QA. Bez testów Linux i bez połączeń z hostami użytkownika. Lokalny build: artifacts/stage4-ui-preview5-win-x64-fd/Termsy.Desktop.exe. Bez ZIP-ów, wydań i GitHub.
+
 ## Poprawka kart · 0.3.0-preview.4
 
 Obsługa kliknięcia i przeciągania przeniesiona z przycisku tytułu na całą powierzchnię karty. Przezroczyste tło panelu zapewnia trafianie także w pustym obszarze; zamknięcie jest wyłączone z gestu karty. Przycisk zamknięcia ma dodatkowe 6 px od prawej krawędzi. 67/67 testów Windows z lokalnym fixture SSH, bez połączeń z hostami użytkownika. Nowy test odtwarza klikanie pustej przestrzeni i krawędzi, przeciąganie oraz zamknięcie nieaktywnej karty. Lokalny build: artifacts/stage4-ui-preview4-win-x64-fd/Termsy.Desktop.exe. Bez GitHub, ZIP-ów i wydań.

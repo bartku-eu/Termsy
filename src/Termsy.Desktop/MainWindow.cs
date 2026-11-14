@@ -112,8 +112,9 @@ public partial class MainWindow : Window
     }
     void EnableTabReordering(TabSurface surface, Tab tab)
     {
-        Point? start = null; bool dragging = false;
+        Point? start = null; bool dragging = false, middlePressed = false;
         surface.AddHandler(PointerPressedEvent, (_, e) => {
+            if(e.GetCurrentPoint(surface).Properties.IsMiddleButtonPressed){middlePressed=true;e.Pointer.Capture(surface);e.Handled=true;return;}
             for(var node=e.Source as Visual;node is not null&&node!=surface;node=node.GetVisualParent())
                 if(node is Button {Name:"TabClose"})return;
             if (!e.GetCurrentPoint(surface).Properties.IsLeftButtonPressed) return;
@@ -126,6 +127,7 @@ public partial class MainWindow : Window
             if (dragging) { surface.RenderTransform = new TranslateTransform(dx,0); surface.Opacity = .8; surface.ZIndex = 10; }
         };
         surface.AddHandler(PointerReleasedEvent, (_, e) => {
+            if(middlePressed){middlePressed=false;e.Pointer.Capture(null);e.Handled=true;_=CloseTabAsync(tab);return;}
             if (start is null) return;
             var x = e.GetPosition(tabs).X;
             var destination = tabs.Children.OfType<TabSurface>().Select((b,i) => (Index:i, Distance:Math.Abs(b.Bounds.Center.X-x))).OrderBy(p=>p.Distance).First().Index;
@@ -133,7 +135,7 @@ public partial class MainWindow : Window
             surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = tab == vm.Active ? 1 : 0; e.Pointer.Capture(null); e.Handled = true;
             if (moved) vm.MoveTab(tab,destination); else vm.Select(tab);
         }, RoutingStrategies.Tunnel);
-        surface.PointerCaptureLost += (_, _) => { start = null; dragging = false; surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = tab == vm.Active ? 1 : 0; };
+        surface.PointerCaptureLost += (_, _) => { start = null; dragging = false; middlePressed=false; surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = tab == vm.Active ? 1 : 0; };
     }
     StackPanel Stack(params Control[] children) { var p = new StackPanel { Spacing = 14 }; foreach(var c in children) p.Children.Add(c); return p; }
     Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(Palette.Border) };
@@ -258,7 +260,17 @@ public partial class MainWindow : Window
         var language=new ComboBox { ItemsSource=new[]{"Polski","English"}, SelectedIndex=prefs.Language=="en"?1:0, HorizontalAlignment=HorizontalAlignment.Stretch }; language.SelectionChanged+=(_,_)=>Update(prefs with {Language=language.SelectedIndex==1?"en":"pl"});
         var font=new ComboBox {ItemsSource=new[]{"Cascadia Code","Consolas","DejaVu Sans Mono"},SelectedItem=prefs.Font,HorizontalAlignment=HorizontalAlignment.Stretch}; font.SelectionChanged+=(_,_)=>Update(prefs with {Font=font.SelectedItem?.ToString()??"Cascadia Code"});
         var size=new ComboBox {ItemsSource=Enumerable.Range(10,19).ToArray(),SelectedItem=prefs.FontSize,HorizontalAlignment=HorizontalAlignment.Stretch,MaxDropDownHeight=240};size.SelectionChanged+=(_,_)=>{if(size.SelectedItem is int value)Update(prefs with {FontSize=value});};
-        var colors=new StackPanel {Orientation=Orientation.Horizontal,Spacing=14};foreach(var color in new[]{"#9970FF","#159AFF","#39D789","#FFC044","#FF4A80"}) {var b=Button(prefs.Color==color?"●":"○",()=>Update(prefs with {Color=color}));b.Foreground=Brush(color);colors.Children.Add(b);}
+        var colors=new WrapPanel {Orientation=Orientation.Horizontal};
+        foreach(var color in new[]{"#9970FF","#159AFF","#39D789","#FFC044","#FF4A80"}) {
+            var b=Button(L("Colors")+" "+color,()=>Update(prefs with {Color=color}));b.Name="CursorColorChoice";b.Tag=color;
+            b.Width=180;b.Height=80;b.Margin=new Thickness(0,0,10,10);b.Background=Surface;
+            b.BorderBrush=Brush(prefs.Color==color?Palette.Accent:Palette.Border);b.BorderThickness=new Thickness(prefs.Color==color?2:1);
+            var sample=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
+            var command=Text("term$ Aa",16);command.FontFamily=new FontFamily(prefs.Font);sample.Children.Add(command);
+            var cursor=Text("▏",24,Brush(color));cursor.Name="CursorColorPreview";cursor.FontFamily=new FontFamily(prefs.Font);sample.Children.Add(cursor);
+            var label=Text(color,12,Muted);label.HorizontalAlignment=HorizontalAlignment.Center;
+            b.Content=new StackPanel{Spacing=2,Children={sample,label}};colors.Children.Add(b);
+        }
         var version=typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion;
         return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/baciany/Termsy",13,Muted)))) });
     }

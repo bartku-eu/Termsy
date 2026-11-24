@@ -1,6 +1,21 @@
 # Termsy · 0.3.0-preview.5
 
-Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 3B: działający terminal SSH w kartach**, z oknem hasła/passphrase i świadomą akceptacją klucza serwera. Przetestowany na izolowanym serwerze loopback. Dane demo istnieją wyłącznie w testach.
+Klient SSH dla Windows i Linux, C# / .NET 10 / Avalonia 11.3.22. Obecnie **etap 3B: działający terminal SSH w kartach**, z oknem hasła/passphrase i świadomą akceptacją klucza serwera. Przetestowany na izolowanym serwerze loopback. Dane demo istnieją wyłącznie w testach i harnessie zrzutów ekranu.
+
+## Zrzuty ekranu
+
+| | |
+| --- | --- |
+| **Start · motyw ciemny** | **Start · motyw jasny** |
+| ![Start w ciemnym motywie](docs/screenshots/dashboard-dark.png) | ![Start w jasnym motywie](docs/screenshots/dashboard-light.png) |
+| **Wszystkie hosty** | **Nowe połączenie** |
+| ![Lista hostów](docs/screenshots/hosts-dark.png) | ![Formularz nowego połączenia](docs/screenshots/connection-form-dark.png) |
+| **Terminal SSH · motyw ciemny** | **Terminal SSH · motyw jasny** |
+| ![Terminal SSH w ciemnym motywie](docs/screenshots/terminal-dark.png) | ![Terminal SSH w jasnym motywie](docs/screenshots/terminal-light.png) |
+| **Ustawienia** | |
+| ![Ustawienia motywów, języka i terminala](docs/screenshots/settings-dark.png) | Zrzuty wygenerowano w trybie headless (Avalonia Headless + Skia) na fikcyjnych danych demonstracyjnych. Sesja terminala jest scenariuszem podglądu — harness nie otwiera połączenia sieciowego ani nie używa hostów użytkownika. |
+
+Regeneracja: `dotnet run --project tools/Termsy.Screenshots -c Release` (zapis do `docs/screenshots`).
 
 ## Uruchomienie
 
@@ -8,7 +23,7 @@ Aktualny build Windows: artifacts/stage4-ui-preview5-win-x64-fd/Termsy.Desktop.e
 
 Kod: dotnet restore, dotnet build, dotnet test; uruchomienie: dotnet run --project src/Termsy.Desktop.
 
-Linux wymaga bibliotek graficznych Avalonia (X11, fontconfig, libICE, libSM). Zapamiętywanie sekretów wymaga secret-tool (libsecret-tools / libsecret) oraz działającej, dostępnej usługi Secret Service. Linux nie był jeszcze uruchamiany lokalnie. CI zawiera runner Windows i Linux, tylko restore/build/test.
+Linux wymaga bibliotek graficznych Avalonia (X11, fontconfig, libICE, libSM). Zapamiętywanie sekretów wymaga secret-tool (libsecret-tools / libsecret) oraz działającej, dostępnej usługi Secret Service. Aplikacja nie była jeszcze uruchamiana lokalnie na Linux; na Linux działa natomiast harness headless generujący zrzuty ekranu. CI zawiera runner Windows i Linux, tylko restore/build/test.
 
 ## Obsługa
 

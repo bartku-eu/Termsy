@@ -1,5 +1,11 @@
 # Postęp
 
+## Zrzuty ekranu i dokumentacja · 0.3.0-preview.5
+
+Dodano harness `tools/Termsy.Screenshots` oparty na Avalonia Headless + Skia. Generuje siedem zrzutów głównych widoków do `docs/screenshots`: start w motywie ciemnym i jasnym, listę hostów, formularz połączenia, ustawienia oraz terminal SSH w obu motywach. README zawiera galerię i polecenie regeneracji.
+
+Harness używa wyłącznie fikcyjnych danych demonstracyjnych. Terminal korzysta z lokalnego, scenariuszowego `ISshSession` (bez sieci, bez hostów użytkownika); zrzuty nie są dowodem działania prawdziwego OpenSSH. Wygenerowano 7/7 plików na Linux. Testy: 70/71 zaliczonych, 1 pominięty (`WindowsVaultRoundTripAndDeletion`, wymaga Windows). Pierwszy pełny przebieg ujawnił sporadyczny timeout testu wpisywania tekstu w UI; pojedynczy test i powtórzony pełny przebieg były zielone.
+
 ## Podgląd kursora i zamykanie kart · 0.3.0-preview.5
 
 Większe, zawijane przyciski wyboru koloru pokazują próbkę tekstu terminala i kolorowy kursor, kod koloru oraz obramowanie aktualnego wyboru. Kliknięcie zapisuje kolor w preferencjach. Środkowy przycisk myszy zamyka wskazaną kartę bez wcześniejszego przełączania. Zamknięcie ostatniej karty każdą obsługiwaną metodą zamyka okno przez istniejącą ścieżkę anulowania i sprzątania SSH.

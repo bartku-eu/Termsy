@@ -1,5 +1,25 @@
 # Postęp
 
+## Funkcje Beta i poprawki Windows · Beta Build 261225002
+
+Dodano menedżer zaufanych kluczy w Ustawieniach, import/eksport hostów JSON bez sekretów, przywracanie sesji/kart po restarcie bez auto-połączenia, wyszukiwanie w terminalu oraz kopiowanie/eksport scrollbacku. Dodano obsługę dotyku i rysika (przesuwanie okna, karty, terminal, przewijanie) z myślą o Surface Go 2. CI ograniczono do Windows i włączono loopbackowy fixture SSH. Linux i jego testy są odłożone poza wersję 1.0.
+
+Wprowadzono nowy standard Build ID (`YYMMDDNNN`) z `build-state.json` i `tools/allocate_build_id.py`; bieżący build to `Beta Build 261225002`. Zrezygnowano z folderu `Releases/` na rzecz `artifacts/`; przygotowano lokalny artefakt `artifacts/Termsy-Beta-261225002/` (EXE i biblioteki w root, `START.txt`, `README-TEST.txt`, `THIRD-PARTY-NOTICES.txt`). Weryfikacja automatyczna: build Release bez ostrzeżeń i błędów; 75/76 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja sprzętowa Surface Go 2 i pełny test Windows pozostają do wykonania przez użytkownika.
+
+## Paczka Beta i migracja struktury · 0.3.0-beta.1
+
+Przekształcono projekt do zasad standardu: dodano `Project.md`, `Structure.md`, `Release.md`, `Github.md`, `Design.md` i zaktualizowano `AGENTS.md`; przeniesiono `handoff/` do `docs/handoff/`, `UI.png` i `Termsy_Codex_Prompt.md` do `docs/reference/`, a zasoby ikon/logo do `assets/icons` i `assets/images` (bez duplikatów w `src/.../Assets`). Zasoby Avalonia ładowane są przez `Link` do `Assets/...`.
+
+Przygotowano lokalną paczkę Windows x64 w trybie framework-dependent: `Releases/Termsy-0.3.0-beta.1/`. Pakiet ma EXE i biblioteki w katalogu root, `START.txt`, `README-TEST.txt`, `THIRD-PARTY-NOTICES.txt`; bez `App/` i bez ZIP. Wymaga Microsoft.NETCore.App 10.0.x x64. Wersja projektu i README to `0.3.0-beta.1`.
+
+Weryfikacja: build Release bez ostrzeżeń i błędów; 70/71 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Opublikowany EXE to PE x86-64 z osadzonymi wpisami ICO 16–256 i wersją `0.3.0-beta.1`. Usunięto poprzednią paczkę `0.3.0-preview.5`, katalogi `bin`/`obj` i pośrednie pliki budowania. Bez wydania GitHub.
+
+## Nowa ikona aplikacji · 0.3.0-beta.1
+
+Podmieniono ikonę Termsy na nowy zestaw z `PROJECTS/Icons`: wielorozmiarowe ICO 16–256 dla pliku EXE, okna i belki oraz PNG 1024 dla logo startowego. Zasoby zostały przeniesione do `assets/icons` i `assets/images`; kod ładuje je przez zasoby Avalonia `Assets/...`. Ikona projektu w OpenCode została zaktualizowana do PNG 256. Odświeżono wszystkie zrzuty w `docs/screenshots`, aby pokazywały nowe logo.
+
+Weryfikacja: build Release bez ostrzeżeń i błędów, 70/71 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Bez ZIP-ów, wydań i publikacji.
+
 ## Zrzuty ekranu i dokumentacja · 0.3.0-preview.5
 
 Dodano harness `tools/Termsy.Screenshots` oparty na Avalonia Headless + Skia. Generuje siedem zrzutów głównych widoków do `docs/screenshots`: start w motywie ciemnym i jasnym, listę hostów, formularz połączenia, ustawienia oraz terminal SSH w obu motywach. README zawiera galerię i polecenie regeneracji.
@@ -95,7 +115,7 @@ Build Debug bez błędów i ostrzeżeń; 23/23 testy (logika, nawigacja, PL/EN, 
 
 ## Etap 0
 
-Początkowo tylko prompt, UI.png i logo. SDK 10.0.403, runtime 10.0.14, Git 2.54, gh 2.102. Autoryzowane prywatne repo baciany/Termsy, main, bez wcześniejszych commitów. Dostęp GitHub wymaga procesu z dostępem do systemowego magazynu poświadczeń; ograniczony proces błędnie zgłasza nieważny token.
+Początkowo tylko prompt, UI.png i logo. SDK 10.0.403, runtime 10.0.14, Git 2.54, gh 2.102. Autoryzowane prywatne repo bartku-eu/Termsy, main, bez wcześniejszych commitów. Dostęp GitHub wymaga procesu z dostępem do systemowego magazynu poświadczeń; ograniczony proces błędnie zgłasza nieważny token.
 
 ## Etap 1 · 0.1.0-preview.1
 
@@ -109,7 +129,7 @@ Nie przeprowadzono pełnej macierzy DPI 100–200%, dotyku, małych ekranów ani
 
 18/18 testów zaliczonych: 14 testów logiki oraz 4 testy Avalonia Headless obejmujące ponowną nawigację wszystkich widoków, karty, motywy Light/Dark/System i języki PL/EN przy 760×560. Build bez błędów i ostrzeżeń. Wizualnie obejrzano dashboard jasny oraz ustawienia jasne i ciemne na Windows 11 (build 26200); zmiana motywu i nawigacja działają po poprawce. Nie oznacza to pełnego audytu wszystkich ekranów ani DPI.
 
-Push do baciany/Termsy został odrzucony przez automatyczną kontrolę uprawnień: wymagana jest bezpośrednia zgoda użytkownika na eksport źródeł i grafik do tego repozytorium. Commit i paczka pozostają lokalnie; CI nie zostało uruchomione.
+Push do bartku-eu/Termsy został odrzucony przez automatyczną kontrolę uprawnień: wymagana jest bezpośrednia zgoda użytkownika na eksport źródeł i grafik do tego repozytorium. Commit i paczka pozostają lokalnie; CI nie zostało uruchomione.
 
 ## Kolejność dalszych etapów
 

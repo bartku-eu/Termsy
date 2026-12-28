@@ -9,13 +9,19 @@ using Avalonia.Styling;
 using Avalonia.Controls.Templates;
 using Avalonia.Controls.Presenters;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using System.Text;
 using System.Text.Json;
 using Termsy.Core;
 namespace Termsy.Desktop;
 public partial class MainWindow : Window
 {
     readonly Workspace vm; readonly IPreferencesStore store; Preferences prefs;
+    readonly IKnownHostStore? knownHosts; readonly ISessionStore? sessionStore;
+    readonly DispatcherTimer sessionSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    bool sessionReady;
     Dictionary<string,string[]> strings;
     readonly DockPanel root = new(); StackPanel tabs = new() { Orientation = Orientation.Horizontal, Spacing = 5 };
     readonly ContentControl body = new(); Host? editing; bool light;
@@ -26,9 +32,10 @@ public partial class MainWindow : Window
     IBrush Panel => Brush(Palette.Panel); IBrush Muted => Brush(Palette.Muted);
     static IBrush Brush(string color) => Avalonia.Media.Brush.Parse(color);
     string L(string key) => strings.TryGetValue(key,out var values) ? values[prefs.Language == "en" ? 1 : 0] : key;
-    public MainWindow(Workspace workspace, IPreferencesStore preferences, ISshConnector? connector=null,ISecretStore? secretStore=null)
+    public MainWindow(Workspace workspace, IPreferencesStore preferences, ISshConnector? connector=null,ISecretStore? secretStore=null,IKnownHostStore? knownHosts=null,ISessionStore? sessionStore=null)
     {
-        vm = workspace; store = preferences;sshConnector=connector;sshSecrets=secretStore??new UnavailableSecretStore();
+        vm = workspace; store = preferences;sshConnector=connector;sshSecrets=secretStore??new UnavailableSecretStore();this.knownHosts=knownHosts;this.sessionStore=sessionStore;
+        sessionSaveTimer.Tick+=(_,_)=>{sessionSaveTimer.Stop();SaveSessionNow();};
         try {prefs=store.Load();} catch(Exception e) when(e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) {prefs=new();preferencesWritable=false;}
         DataContext = vm;
         using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("Termsy.Desktop.Resources.Strings.json")!;
@@ -37,12 +44,12 @@ public partial class MainWindow : Window
         Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico")));
         ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 42;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
-        windowFrame.Child = root; Content = windowFrame; vm.PropertyChanged += (_,_) => Render(); ActualThemeVariantChanged += (_,_) => Render();
+        windowFrame.Child = root; Content = windowFrame; vm.PropertyChanged += (_,_) => { Render(); ScheduleSessionSave(); }; ActualThemeVariantChanged += (_,_) => Render();
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property.Name == "RenderScaling") Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets); };
         PositionChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets);
         Opened += (_, _) => UpdateWindowInsets();
         SizeChanged+=(_,_)=>UpdateTabWidths();
-        Opened += async (_, _) => {if(!vm.IsLoaded)await RunAsync(vm.LoadAsync,"LoadError");};
+        Opened += async (_, _) => {if(!vm.IsLoaded)await RunAsync(vm.LoadAsync,"LoadError");RestoreSession();};
         Closing+=OnClosingSsh;
         AddHandler(KeyDownEvent,(_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T){vm.Add();e.Handled=true;} if(e.Key == Key.W){_=CloseTabAsync(vm.Active);e.Handled=true;} if(e.Key == Key.Tab){vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]);e.Handled=true;} } },RoutingStrategies.Tunnel);
         Render();
@@ -102,22 +109,47 @@ public partial class MainWindow : Window
             if (node is Button || node is TabSurface) return false;
         return true;
     }
+    static bool IsPrimaryPress(PointerPressedEventArgs e, Visual relative) =>
+        e.Pointer.Type != PointerType.Mouse || e.GetCurrentPoint(relative).Properties.IsLeftButtonPressed;
+    static void ToggleMaximize(Window window) => window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     void EnableTitleBarDragging(Control bar)
     {
+        PixelPoint? dragStartWindow=null; PixelPoint dragStartScreen=default; bool manualMove=false;
+        DateTime lastTap=DateTime.MinValue; Point lastTapPoint=default;
+        void EndManual(PointerEventArgs e) { if (!manualMove) return; manualMove=false; dragStartWindow=null; e.Pointer.Capture(null); }
         bar.AddHandler(PointerPressedEvent, (_, e) => {
-            if (!e.GetCurrentPoint(bar).Properties.IsLeftButtonPressed || !IsTitleBarDragTarget(e.Source as Visual)) return;
-            if (e.ClickCount == 2) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; e.Handled = true; return; }
+            if (!IsPrimaryPress(e, bar) || !IsTitleBarDragTarget(e.Source as Visual)) return;
+            var isMouse = e.Pointer.Type == PointerType.Mouse;
+            if (isMouse && e.ClickCount == 2) { ToggleMaximize(this); e.Handled = true; return; }
+            if (!isMouse)
+            {
+                var now=DateTime.UtcNow; var pos=e.GetPosition(bar);
+                if ((now-lastTap).TotalMilliseconds < 450 && Math.Abs(pos.X-lastTapPoint.X) < 24 && Math.Abs(pos.Y-lastTapPoint.Y) < 24)
+                { lastTap=DateTime.MinValue; ToggleMaximize(this); e.Handled=true; return; }
+                lastTap=now; lastTapPoint=pos;
+                if (WindowState != WindowState.Normal) return;
+                dragStartWindow=Position; dragStartScreen=this.PointToScreen(e.GetPosition(this)); manualMove=true;
+                e.Pointer.Capture(bar); e.Handled=true; return;
+            }
             BeginMoveDrag(e); e.Handled = true;
         }, RoutingStrategies.Tunnel, true);
+        bar.AddHandler(PointerMovedEvent, (_, e) => {
+            if (!manualMove || dragStartWindow is null) return;
+            var current=this.PointToScreen(e.GetPosition(this));
+            Position = new PixelPoint(dragStartWindow.Value.X + current.X - dragStartScreen.X, dragStartWindow.Value.Y + current.Y - dragStartScreen.Y);
+            e.Handled=true;
+        }, RoutingStrategies.Tunnel, true);
+        bar.AddHandler(PointerReleasedEvent, (_, e) => EndManual(e), RoutingStrategies.Tunnel, true);
+        bar.PointerCaptureLost += (_, _) => { manualMove=false; dragStartWindow=null; };
     }
     void EnableTabReordering(TabSurface surface, Tab tab)
     {
         Point? start = null; bool dragging = false, middlePressed = false;
         surface.AddHandler(PointerPressedEvent, (_, e) => {
-            if(e.GetCurrentPoint(surface).Properties.IsMiddleButtonPressed){middlePressed=true;e.Pointer.Capture(surface);e.Handled=true;return;}
+            if(e.Pointer.Type == PointerType.Mouse && e.GetCurrentPoint(surface).Properties.IsMiddleButtonPressed){middlePressed=true;e.Pointer.Capture(surface);e.Handled=true;return;}
             for(var node=e.Source as Visual;node is not null&&node!=surface;node=node.GetVisualParent())
                 if(node is Button {Name:"TabClose"})return;
-            if (!e.GetCurrentPoint(surface).Properties.IsLeftButtonPressed) return;
+            if (!IsPrimaryPress(e, surface)) return;
             start = e.GetPosition(tabs); dragging = false; e.Pointer.Capture(surface); e.Handled = true;
         }, RoutingStrategies.Tunnel);
         surface.PointerMoved += (_, e) => {
@@ -173,7 +205,7 @@ public partial class MainWindow : Window
         DockPanel.SetDock(bar,Dock.Top); root.Children.Add(bar);
         var status = Text(L(!vm.IsLoaded?"Loading":vm.LoadFailed?"LoadError":vm.SecretCleanupPending?"CleanupPending":!preferencesWritable?"PreferencesError":"Stage3"),11,Muted); status.TextWrapping=TextWrapping.Wrap;status.Margin = new Thickness(22,8); var footer = new Border { Child = status, Background = Surface }; DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
         foreach(var pane in panes.Values)pane.Apply(prefs,light);
-        body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>panes.TryGetValue(vm.Active,out var terminal)?terminal:Text(L("Disconnected")), _=>Home() };
+        body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>panes.TryGetValue(vm.Active,out var terminal)?terminal:DisconnectedTerminal(vm.Active), _=>Home() };
         root.Children.Add(body);
     }
     Control Page(Control child) => new TransientScrollViewer { Content = new Border { Padding = new Thickness(30,24), Child = child }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
@@ -223,7 +255,7 @@ public partial class MainWindow : Window
     {
         var rows = new StackPanel { Spacing=8 }; bool ascending=true; string query="";
         void Filter() { rows.Children.Clear(); var hosts=vm.Search(query); hosts=ascending ? hosts.OrderBy(h=>h.Name) : hosts.OrderByDescending(h=>h.Name); foreach(var h in hosts) rows.Children.Add(HostRow(h,true)); if(!rows.Children.Any()) rows.Children.Add(Text(L("Empty"),16,Muted)); }
-        Filter(); return Page(Stack(Button("←  " + L("Home"),()=>vm.Navigate("Home")),Text(L("Hosts"),28),SearchBar(q=>{query=q;Filter();}),Button(L("Sort"),()=>{ascending=!ascending;Filter();}),AsyncButton(L("Reload"),async()=>{await RunAsync(vm.LoadAsync,"LoadError");}),rows));
+        Filter(); return Page(Stack(Button("←  " + L("Home"),()=>vm.Navigate("Home")),Text(L("Hosts"),28),SearchBar(q=>{query=q;Filter();}),HostTransferButtons(),Button(L("Sort"),()=>{ascending=!ascending;Filter();}),AsyncButton(L("Reload"),async()=>{await RunAsync(vm.LoadAsync,"LoadError");}),rows));
     }
     Control Form()
     {
@@ -272,6 +304,6 @@ public partial class MainWindow : Window
             b.Content=new StackPanel{Spacing=2,Children={sample,label}};colors.Children.Add(b);
         }
         var version=typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion;
-        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/baciany/Termsy",13,Muted)))) });
+        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/bartku-eu/Termsy",13,Muted))),KnownHostsCard()) });
     }
 }

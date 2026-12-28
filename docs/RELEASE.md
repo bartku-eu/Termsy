@@ -1,17 +1,33 @@
-# Lokalne buildy i wersjonowanie
+# Lokalne buildy, Build ID i artefakty
 
-Aktualizacja 2026-11-15: użytkownik zlecił przesłanie źródeł i lokalnej historii do prywatnego repozytorium baciany/Termsy. Po każdej kolejnej poprawce lub etapie należy zapytać o aktualizację GitHuba. Paczki pozostają lokalnie; nie tworzymy wydań ani archiwów bez osobnego polecenia.
+Aktualizacja 2026-12-25: projekt korzysta z nowego standardu Build ID.
 
-Aktualny lokalny folder testowy: `Releases/Termsy-0.3.0-preview.5/`, z `Termsy.lnk` obok `App/Termsy.Desktop.exe`. Konfiguracja Release, Windows x64, framework dependent; wymagany Microsoft.NETCore.App 10.0.0 lub zgodna nowsza poprawka 10.0.x x64. Nie zmieniano wersji projektu na RC. Folder Releases jest ignorowany przez Git.
+## Build ID
 
-Odtworzenie plików aplikacji: `dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained false -o Releases/Termsy-0.3.0-preview.5/App`.
+- Format: `YYMMDDNNN` — data lokalna + sekwencja dobowa.
+- Bieżący build: `Beta Build 261225002`.
+- `tools/allocate_build_id.py` rezerwuje kolejny ID i zapisuje `build-state.json` przed kompilacją.
+- Przykład: `python tools/allocate_build_id.py`, potem `dotnet build -c Release -p:BuildId=<ID>`.
+- `build-state.json` jest śledzony w Git i nie może być resetowany ręcznie.
+- `AssemblyVersion`/`FileVersion` = `1.0.0.0`; `InformationalVersion` = `Beta Build <BuildID>`.
 
-Poniższe informacje opisują wcześniejsze ustalenia i historyczne foldery testowe; stare foldery artifacts zostały usunięte podczas porządkowania.
+## Aktualny artefakt
 
-Aktualne polecenie użytkownika: **bez ZIP-ów i publikowania wydań do ukończenia projektu**. Poprzednie archiwa pozostają historyczne; nowych nie tworzymy. CI nie udostępnia automatycznych archiwów ani artefaktów, wykonuje tylko restore/build/test na Windows i Linux.
+- Folder: `artifacts/Termsy-Beta-261225002/`
+- Platforma: Windows 11 x64 (desktop + Surface Go 2, skalowanie 150%)
+- Tryb: framework-dependent
+- Wymagany runtime: Microsoft.NETCore.App `10.0.0` lub zgodna nowsza poprawka `10.0.x` x64
+- Zawartość: `Termsy.Desktop.exe` i wymagane biblioteki w katalogu root, `START.txt`, `README-TEST.txt`, `THIRD-PARTY-NOTICES.txt`
 
-Wersjonowanie: 0.1.0-preview.N → 0.x → 1.0.0-rc.N → 1.0.0. Wersja w Directory.Build.props; SHA kompilacji widoczny w O aplikacji.
+Uruchamiaj `Termsy.Desktop.exe` z tego folderu, razem z bibliotekami. Nie przenoś samego EXE.
 
-Lokalny folder Windows: dotnet publish src/Termsy.Desktop -c Release --runtime win-x64 --self-contained false -o artifacts/stage2-win-x64-fd . To przygotowanie plików do uruchomienia na komputerze; nie publikuje nic w sieci. Wariant Debug: artifacts/stage2-debug-win-x64-fd. Brak trimowania i PublishSingleFile.
+Odtworzenie: `dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained false -o artifacts/Termsy-Beta-261225002`, następnie dodanie plików informacyjnych.
 
-Publikacja GitHub pozostaje wstrzymana zgodnie z wcześniejszą kontrolą uprawnień. Lokalne commity są zachowywane. Nie tworzymy release ani prerelease.
+## Zasady
+
+- Projekt **nie używa folderu `Releases/`** — lokalne artefakty testowe są w `artifacts/`.
+- Ordinary builds pozostają w `bin/` i `obj/`.
+- Brak ZIP, GitHub Release i automatycznych paczek bez zgody użytkownika.
+- Wersja 1.0 jest Windows-only; Linux, testy Linux i buildy Linux są odłożone na po 1.0.
+- CI: wyłącznie Windows, z loopbackowym fixture SSH.
+- Poprzednie artefakty/artefakty testowe są usuwane po przygotowaniu nowego.

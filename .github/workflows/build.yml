@@ -1,16 +1,26 @@
 name: Build and test
+
 on: [push, pull_request, workflow_dispatch]
+
 jobs:
   build:
-    strategy:
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install loopback SSH fixture
+        shell: pwsh
+        run: npm install --prefix .local/ssh-tests --no-audit --no-fund ssh2@1.17.0
+      - name: Enable loopback SSH tests
+        shell: pwsh
+        run: |
+          $node = (Get-Command node).Source
+          "TERMSY_TEST_NODE=$node" | Add-Content -Path $env:GITHUB_ENV
       - run: dotnet restore
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build

@@ -1,5 +1,21 @@
 # Changelog
 
+## Beta · Build 261225002 — Windows
+
+- Menedżer zaufanych kluczy hostów w Ustawieniach (lista, fingerprinty, usuwanie zaufania).
+- Import i eksport hostów w formacie JSON bez sekretów i historii.
+- Przywracanie kart i hostów po restarcie bez automatycznego łączenia.
+- Wyszukiwanie w terminalu (`Ctrl+F`) oraz kopiowanie całego bufora i eksport scrollbacku.
+- Obsługa dotyku i rysika na Surface Go 2: przesuwanie okna, karty, terminal i przewijanie.
+- CI wyłącznie Windows z loopbackowym fixture SSH; usunięto plan i buildy Linux z zakresu 1.0.
+- Build ID `261225002` i lokalny artefakt `artifacts/Termsy-Beta-261225002/` (bez folderu `Releases/`).
+
+## 0.3.0-beta.1 · Beta
+
+- Nowa ikona aplikacji Termsy: wielorozmiarowe ICO 16–256 dla EXE, okna i belki oraz PNG 1024 dla logo startowego.
+- Lokalna paczka testowa Windows x64 framework-dependent w formacie ZIP, gotowa do testów produkcyjnych.
+- Odświeżone zrzuty ekranu i dokumentacja ikony.
+
 ## 0.3.0-preview.5 · podgląd kursora i zamykanie kart
 
 - Większe przyciski kolorów kursora (180 × 80 px), tekst terminala i kursor w wybranym kolorze, kod koloru oraz obramowanie aktualnego wyboru.

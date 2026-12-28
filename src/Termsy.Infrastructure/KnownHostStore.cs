@@ -5,12 +5,30 @@ using System.Text.Json;
 using Termsy.Core;
 namespace Termsy.Infrastructure;
 
-public sealed class KnownHostStore : IHostKeyVerifier
+public sealed class KnownHostStore : IHostKeyVerifier, IKnownHostStore
 {
     readonly string path;
+    static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented=true };
     public KnownHostStore(string? directory=null) => path=Path.Combine(directory??LocalFiles.DirectoryPath,"known-hosts.json");
     public static string Fingerprint(ReadOnlySpan<byte> key) => "SHA256:"+Convert.ToBase64String(SHA256.HashData(key)).TrimEnd('=');
     static string Normalize(string address) => IPAddress.TryParse(address.Trim('[',']'),out var ip)?ip.ToString():new IdnMapping().GetAscii(address.TrimEnd('.')).ToLowerInvariant();
+    public Task<IReadOnlyList<KnownHostEntry>> ListAsync(CancellationToken cancellationToken=default) => Task.Run(() => {
+        using var fileLock=LocalFiles.Lock(path);
+        return (IReadOnlyList<KnownHostEntry>)Read().Select(e=>new KnownHostEntry(e.Address,e.Port,e.Algorithm,e.Key,Fingerprint(Convert.FromBase64String(e.Key)))).OrderBy(e=>e.Address,StringComparer.OrdinalIgnoreCase).ThenBy(e=>e.Port).ToArray();
+    },cancellationToken);
+    public Task RemoveAsync(string address,int port,CancellationToken cancellationToken=default)
+    {
+        if(!Workspace.Valid("host",address,"user",port.ToString())) throw new ArgumentException("Invalid host endpoint.");
+        var host=Normalize(address);
+        return Task.Run(() => {
+            using var fileLock=LocalFiles.Lock(path);var entries=Read();var next=entries.Where(e=>!(e.Address==host&&e.Port==port)).ToList();
+            if(next.Count!=entries.Count)LocalFiles.WriteAtomic(path,JsonSerializer.Serialize(new Document(1,next),WriteOptions));
+        },cancellationToken);
+    }
+    public Task ClearAsync(CancellationToken cancellationToken=default) => Task.Run(() => {
+        using var fileLock=LocalFiles.Lock(path);var entries=Read();
+        if(entries.Count>0)LocalFiles.WriteAtomic(path,JsonSerializer.Serialize(new Document(1,[]),WriteOptions));
+    },cancellationToken);
     public async Task VerifyAsync(string address,int port,string algorithm,ReadOnlyMemory<byte> publicKey,Func<HostKeyChallenge,CancellationToken,Task<bool>> approveUnknown,CancellationToken cancellationToken=default)
     {
         if(!Workspace.Valid("host",address,"user",port.ToString())||publicKey.Length is <1 or >16384||string.IsNullOrWhiteSpace(algorithm)||algorithm.Length>128||algorithm.Any(char.IsControl))throw new ArgumentException("Invalid host key.");

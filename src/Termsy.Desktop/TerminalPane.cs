@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text;
 using System.Threading.Channels;
 using Avalonia.Controls;
@@ -6,6 +7,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Termsy.Core;
 namespace Termsy.Desktop;
@@ -19,6 +21,9 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
     readonly TextBlock status=new(){VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,Foreground=Brushes.White};
     readonly Button stop=new(){MinHeight=28},retry=new(){MinHeight=28};readonly ScrollBar scroll=new(){Orientation=Orientation.Vertical,Width=10,Opacity=0};
     readonly DispatcherTimer scrollIdle=new(){Interval=TimeSpan.FromMilliseconds(750)};
+    readonly TextBox searchBox=new(){Watermark="Search terminal...",MinHeight=32,Width=260,VerticalContentAlignment=VerticalAlignment.Center};
+    readonly TextBlock searchCount=new(){VerticalAlignment=VerticalAlignment.Center,MinWidth=54,FontSize=12};
+    readonly Border searchBar; List<TerminalMatch> matches=[]; int matchIndex=-1;
     CancellationTokenSource? attempt;ISshSession? session;Task running=Task.CompletedTask;bool disposed,updatingScroll;TerminalSize size=new(80,24);
     public SshTerminalView Terminal {get;}=new();
     public ConnectionState State {get;private set;}=ConnectionState.Disconnected;
@@ -32,8 +37,24 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
         LastChildFill=true;
         StyleAction(stop,"M 8,1 L 8,8 M 4,3 A 6,6 0 1 0 12,3");StyleAction(retry,"M 13,5 A 6,6 0 1 0 14,11 M 13,1 L 13,5 L 9,5");
         var toolbar=new DockPanel{Margin=new Avalonia.Thickness(14,5),LastChildFill=true};
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};actions.Children.Add(stop);actions.Children.Add(retry);SetDock(actions,Dock.Right);toolbar.Children.Add(actions);toolbar.Children.Add(status);SetDock(toolbar,Dock.Top);Children.Add(toolbar);
+        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};actions.Children.Add(stop);actions.Children.Add(retry);
+        var more=new Button{Content="⋯",MinHeight=28,Padding=new Avalonia.Thickness(8,4),Background=Brushes.Transparent,BorderThickness=new Avalonia.Thickness(0),Foreground=accent};ToolTip.SetTip(more,localize("More"));
+        var menu=new ContextMenu();
+        var searchItem=new MenuItem{Header=localize("SearchTerminal")};searchItem.Click+=(_,_)=>ToggleSearch();menu.Items.Add(searchItem);
+        var copyItem=new MenuItem{Header=localize("CopyAll")};copyItem.Click+=(_,_)=>_=CopyAllAsync();menu.Items.Add(copyItem);
+        var pasteItem=new MenuItem{Header=localize("Paste")};pasteItem.Click+=(_,_)=>_=Terminal.PasteAsync();menu.Items.Add(pasteItem);
+        var exportItem=new MenuItem{Header=localize("ExportScrollback")};exportItem.Click+=(_,_)=>_=ExportScrollbackAsync();menu.Items.Add(exportItem);
+        more.Click+=(_,_)=>menu.Open(more);actions.Children.Add(more);SetDock(actions,Dock.Right);toolbar.Children.Add(actions);toolbar.Children.Add(status);SetDock(toolbar,Dock.Top);Children.Add(toolbar);
+        var searchButtons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};
+        var prev=new Button{Content="▲",MinHeight=28,Padding=new Avalonia.Thickness(8,2)};prev.Click+=(_,_)=>MoveMatch(-1);
+        var next=new Button{Content="▼",MinHeight=28,Padding=new Avalonia.Thickness(8,2)};next.Click+=(_,_)=>MoveMatch(1);
+        var close=new Button{Content="×",MinHeight=28,Padding=new Avalonia.Thickness(8,2)};close.Click+=(_,_)=>ToggleSearch();
+        searchButtons.Children.Add(prev);searchButtons.Children.Add(next);searchButtons.Children.Add(close);
+        searchBar=new Border{Child=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6,Children={searchBox,searchCount,searchButtons}},Padding=new Avalonia.Thickness(14,6),IsVisible=false};
+        SetDock(searchBar,Dock.Top);Children.Add(searchBar);
+        searchBox.TextChanged+=(_,_)=>UpdateSearch();
         SetDock(scroll,Dock.Right);Children.Add(scroll);Children.Add(new Border{Padding=new Avalonia.Thickness(14,8,12,10),Child=Terminal});
+        Terminal.SearchRequested+=ToggleSearch;
         stop.Click+=async(_,_)=>await StopAsync();retry.Click+=(_,_)=>Start();
         Terminal.Input+=QueueInput;Terminal.GridChanged+=s=>{size=s;pendingSize=s;resizeTimer.Stop();resizeTimer.Start();};
         Terminal.ViewportChanged+=UpdateScroll;
@@ -93,6 +114,49 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
     {
         try{await foreach(var bytes in reader.ReadAllAsync(token))await current.WriteAsync(bytes,token);}
         catch(Exception e) when(e is SshFailureException or ObjectDisposedException){Warning="WriteError";attempt?.Cancel();}
+    }
+    void ToggleSearch()
+    {
+        if (disposed) return;
+        searchBar.IsVisible = !searchBar.IsVisible;
+        if (searchBar.IsVisible) { searchBox.Focus(); UpdateSearch(); }
+        else { searchBox.Text = ""; matches.Clear(); matchIndex = -1; Terminal.ClearSelection(); Terminal.Focus(); }
+    }
+    void UpdateSearch()
+    {
+        var query = searchBox.Text ?? "";
+        matches = string.IsNullOrEmpty(query) ? [] : Terminal.FindMatches(query, false).ToList();
+        matchIndex = matches.Count > 0 ? 0 : -1;
+        if (matchIndex >= 0) Terminal.SelectMatch(matches[matchIndex]); else Terminal.ClearSelection();
+        searchCount.Text = matches.Count == 0 ? (string.IsNullOrEmpty(query) ? "" : localize("SearchNoMatches")) : $"1/{matches.Count}";
+    }
+    void MoveMatch(int delta)
+    {
+        if (matches.Count == 0) return;
+        matchIndex = ((matchIndex + delta) % matches.Count + matches.Count) % matches.Count;
+        Terminal.SelectMatch(matches[matchIndex]);
+        searchCount.Text = $"{matchIndex + 1}/{matches.Count}";
+    }
+    async Task CopyAllAsync()
+    {
+        try { var clipboard = TopLevel.GetTopLevel(this)?.Clipboard; if (clipboard is not null) await clipboard.SetTextAsync(Terminal.GetBufferText()); }
+        catch (Exception e) when (e is IOException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException) { Warning = "ClipboardError"; UpdateStatus(); }
+    }
+    async Task ExportScrollbackAsync()
+    {
+        try
+        {
+            var top = TopLevel.GetTopLevel(this); var provider = top?.StorageProvider; if (provider is null) return;
+            var file = await provider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = localize("ExportScrollback"), SuggestedFileName = "termsy-scrollback.txt",
+                FileTypeChoices = new[] { new FilePickerFileType("Text") { Patterns = new[] { "*.txt" } } }
+            });
+            if (file is null) return;
+            await using var stream = await file.OpenWriteAsync(); var bytes = Encoding.UTF8.GetBytes(Terminal.GetBufferText());
+            await stream.WriteAsync(bytes); await stream.FlushAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException) { Warning = "ExportFailed"; UpdateStatus(); }
     }
     public async Task StopAsync(){attempt?.Cancel();await running;}
     public async ValueTask DisposeAsync(){if(disposed)return;disposed=true;Changed=null;resizeTimer.Stop();scrollIdle.Stop();attempt?.Cancel();await running;attempt?.Dispose();Terminal.Dispose();}

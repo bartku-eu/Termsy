@@ -34,7 +34,7 @@ public partial class MainWindow
         if(allowClose)return;e.Cancel=true;if(closing)return;closing=true;root.IsEnabled=false;
         try{foreach(var pane in panes.Values){pane.Changed-=OnSessionChanged;TrackCleanup(pane.DisposeAsync().AsTask());}await Task.WhenAll(cleanup.ToArray());}
         catch(Exception error) when(error is IOException or SshFailureException or OperationCanceledException or InvalidOperationException){}
-        finally{allowClose=true;Close();}
+        finally{SaveSessionNow();allowClose=true;Close();}
     }
     async Task<T?> ShowCancelableAsync<T>(Window dialog,CancellationToken token)
     {
@@ -72,7 +72,10 @@ public partial class MainWindow
         if(error is HostKeyChangedException changed)message+=$"\n\n{changed.Current.Address}:{changed.Current.Port}\n{L("PreviousFingerprint")}: {changed.PreviousFingerprint}\n{L("CurrentFingerprint")}: {changed.Current.Fingerprint}";
         var dialog=new Window{RequestedThemeVariant=RequestedThemeVariant,Title=L("ConnectionError"),Width=580,SizeToContent=SizeToContent.Height,CanResize=false,WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var text=Text(message);text.TextWrapping=TextWrapping.Wrap;var close=Button(L("Close"),()=>dialog.Close(false));close.IsCancel=true;
-        dialog.Content=new Border{Padding=new Thickness(24),Child=Stack(text,close)};
+        var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=12};
+        if(error is HostKeyChangedException)buttons.Children.Add(Button(L("ManageTrustedHosts"),()=>{dialog.Close(false);OpenSettings();}));
+        buttons.Children.Add(close);
+        dialog.Content=new Border{Padding=new Thickness(24),Child=Stack(text,buttons)};
         try{await ShowCancelableAsync<bool>(dialog,token);}catch(OperationCanceledException){}
     }
 }

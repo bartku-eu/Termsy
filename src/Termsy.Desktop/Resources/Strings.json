@@ -410,5 +410,117 @@
   "Rose": [
     "Różany",
     "Rose"
+  ],
+  "SessionRestored": [
+    "Sesja przywrócona — połącz się ponownie, aby otworzyć terminal.",
+    "Session restored — reconnect to open the terminal."
+  ],
+  "ImportHosts": [
+    "Importuj hosty",
+    "Import hosts"
+  ],
+  "ExportHosts": [
+    "Eksportuj hosty",
+    "Export hosts"
+  ],
+  "NoHostsToExport": [
+    "Brak hostów do wyeksportowania.",
+    "There are no hosts to export."
+  ],
+  "HostsExported": [
+    "Wyeksportowano hosty bez sekretów.",
+    "Hosts were exported without credentials."
+  ],
+  "InvalidHostsFile": [
+    "Nieprawidłowy plik hostów. Katalog nie został zmieniony.",
+    "Invalid host file. The catalog was not changed."
+  ],
+  "HostsImported": [
+    "Zaimportowano hosty: {0}. Pominięto: {1}.",
+    "Hosts imported: {0}. Skipped: {1}."
+  ],
+  "TrustedHosts": [
+    "Zaufane hosty",
+    "Trusted hosts"
+  ],
+  "TrustedHostsHelp": [
+    "Klucze serwerów zapamiętane przez TOFU. Usunięcie wpisu wymusi ponowną weryfikację fingerprintu.",
+    "Server keys remembered by TOFU. Removing an entry will require fingerprint verification again."
+  ],
+  "KnownHostsUnavailable": [
+    "Menedżer zaufanych hostów jest niedostępny.",
+    "Trusted-host manager is unavailable."
+  ],
+  "NoTrustedHosts": [
+    "Brak zaufanych hostów.",
+    "No trusted hosts."
+  ],
+  "Remove": [
+    "Usuń",
+    "Remove"
+  ],
+  "ForgetHostKey": [
+    "Usunąć zaufany klucz hosta?",
+    "Forget trusted host key?"
+  ],
+  "Forget": [
+    "Usuń zaufanie",
+    "Forget"
+  ],
+  "KnownHostsInvalid": [
+    "Nie można odczytać listy zaufanych hostów. Oryginalny plik zachowano.",
+    "Could not read the trusted-host list. The original file was preserved."
+  ],
+  "ManageTrustedHosts": [
+    "Zarządzaj zaufanymi hostami",
+    "Manage trusted hosts"
+  ],
+  "SearchTerminal": [
+    "Wyszukaj w terminalu",
+    "Search terminal"
+  ],
+  "CopyAll": [
+    "Kopiuj cały bufor",
+    "Copy all"
+  ],
+  "Paste": [
+    "Wklej",
+    "Paste"
+  ],
+  "ExportScrollback": [
+    "Eksportuj scrollback...",
+    "Export scrollback..."
+  ],
+  "NextMatch": [
+    "Następne trafienie",
+    "Next match"
+  ],
+  "PrevMatch": [
+    "Poprzednie trafienie",
+    "Previous match"
+  ],
+  "CloseSearch": [
+    "Zamknij wyszukiwanie",
+    "Close search"
+  ],
+  "SearchNoMatches": [
+    "Brak trafień",
+    "No matches"
+  ],
+  "ExportFailed": [
+    "Nie udało się wyeksportować bufora.",
+    "Could not export the scrollback."
+  ],
+  "ScrollbackExported": [
+    "Zapisano scrollback do pliku.",
+    "Scrollback saved to file."
+  ],
+  "ExportSensitiveWarning": [
+    "Bufor terminala może zawierać dane wrażliwe.",
+    "Terminal buffer may contain sensitive data."
+  ],
+  "More": [
+    "Więcej",
+    "More"
   ]
 }

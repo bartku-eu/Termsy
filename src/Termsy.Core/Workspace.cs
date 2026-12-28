@@ -46,6 +46,31 @@ public class Workspace : INotifyPropertyChanged
     public void Navigate(string view) { Active.View = view; Changed(); }
     // The view owns each session; the workspace owns the host/tab association.
     public void Connect(Host host) { Active.Host = host; Navigate("Terminal"); }
+    public void Restore(IReadOnlyList<Tab> tabs, Tab? active)
+    {
+        Tabs.Clear(); if (tabs.Count == 0) Tabs.Add(new()); else foreach (var tab in tabs) Tabs.Add(tab);
+        Active = active is not null && Tabs.Contains(active) ? active : Tabs[0]; Changed();
+    }
+    public async Task<int> ImportHostsAsync(IReadOnlyList<Host> hosts)
+    {
+        await mutations.WaitAsync();
+        try
+        {
+            EnsureWritable(); var next = data.Hosts.ToList(); var added = 0;
+            foreach (var host in hosts)
+            {
+                if (next.Any(h => SameIdentity(h, host))) continue;
+                next.Add(host with { Id = Guid.NewGuid(), SecretId = null, LastConnectedAt = null }); added++;
+            }
+            if (added > 0) { await CommitAsync(next, []); Changed(); }
+            return added;
+        }
+        finally { mutations.Release(); }
+    }
+    static bool SameIdentity(Host a, Host b) =>
+        string.Equals(a.Address, b.Address, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port &&
+        string.Equals(a.User, b.User, StringComparison.Ordinal) && a.Auth == b.Auth &&
+        string.Equals(a.KeyPath, b.KeyPath, StringComparison.OrdinalIgnoreCase);
     public void Refresh() => Changed();
     public async Task RecordSuccessfulConnectionAsync(Host connected)
     {

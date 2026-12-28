@@ -7,9 +7,11 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Termsy.Core;
 using XT=XTerm;
 namespace Termsy.Desktop;
+public sealed record TerminalMatch(int Line,int Column,int Length);
 
 /// <summary>Avalonia renderer/input adapter for the XTerm.NET VT engine. No local process.</summary>
 public sealed class SshTerminalView : Control, IDisposable
@@ -20,6 +22,8 @@ public sealed class SshTerminalView : Control, IDisposable
     public event Action<TerminalSize>? GridChanged;
     public event Action? ViewportChanged;
     public event Action<string>? UiWarning;
+    public event Action? SearchRequested;
+    bool touchPanning,touchSelecting; double touchStartY; int panStartViewport; Point touchStart; DispatcherTimer? longPress;
     Typeface typeface=new("Cascadia Code, Consolas, DejaVu Sans Mono");
     double fontSize=14,cellWidth=9,cellHeight=18;bool selecting,disposed;
     IBrush foreground=Brushes.White;IBrush background=Brush.Parse("#101220"),cursor=Brushes.White,selection=Brush.Parse("#605B42A8");bool light;
@@ -98,6 +102,7 @@ public sealed class SshTerminalView : Control, IDisposable
     protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);if(e.Handled||disposed)return;
+        if(e.Key==Key.F&&e.KeyModifiers==KeyModifiers.Control){e.Handled=true;SearchRequested?.Invoke();return;}
         if((e.Key==Key.C&&e.KeyModifiers.HasFlag(KeyModifiers.Control)&&(Emulator.Selection.HasSelection||e.KeyModifiers.HasFlag(KeyModifiers.Shift)))){e.Handled=true;await TryClipboardAsync(CopyAsync);return;}
         if((e.Key==Key.V&&e.KeyModifiers.HasFlag(KeyModifiers.Control))||(e.Key==Key.Insert&&e.KeyModifiers==KeyModifiers.Shift)){e.Handled=true;await TryClipboardAsync(PasteAsync);return;}
         var name=e.Key switch{Key.Enter=>"Enter",Key.Back=>"Backspace",Key.Up=>"UpArrow",Key.Down=>"DownArrow",Key.Left=>"LeftArrow",Key.Right=>"RightArrow",_=>e.Key.ToString()};
@@ -112,12 +117,74 @@ public sealed class SshTerminalView : Control, IDisposable
     public async Task CopyAsync(){var clipboard=TopLevel.GetTopLevel(this)?.Clipboard;if(clipboard is not null&&Emulator.Selection.HasSelection)await clipboard.SetTextAsync(Emulator.Selection.GetSelectionText());}
     public async Task PasteAsync(){var clipboard=TopLevel.GetTopLevel(this)?.Clipboard;if(clipboard is null)return;var text=await clipboard.TryGetTextAsync();if(string.IsNullOrEmpty(text))return;if(Encoding.UTF8.GetByteCount(text)>65500){UiWarning?.Invoke("PasteTooLarge");return;}Input?.Invoke(Emulator.BracketedPasteMode?"\u001b[200~"+text+"\u001b[201~":text);}
     async Task TryClipboardAsync(Func<Task> operation){try{await operation();}catch(Exception e) when(e is IOException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException){UiWarning?.Invoke("ClipboardError");}}
+    string LineText(int row)
+    {
+        var line=Emulator.Buffer.GetLine(row);if(line is null)return "";
+        var text=new StringBuilder();
+        for(var col=0;col<Math.Min(line.Length,Emulator.Cols);col++){var cell=line[col];if(cell.Width==0)continue;text.Append(string.IsNullOrEmpty(cell.Content)?" ":cell.Content);}
+        return text.ToString().TrimEnd();
+    }
+    public string GetBufferText()
+    {
+        var lines=new List<string>();var total=Emulator.Buffer.YBase+Emulator.Rows;
+        for(var row=0;row<total;row++)lines.Add(LineText(row));
+        while(lines.Count>0&&lines[^1].Length==0)lines.RemoveAt(lines.Count-1);
+        return string.Join("\n",lines);
+    }
+    public IReadOnlyList<TerminalMatch> FindMatches(string query,bool caseSensitive=false)
+    {
+        var result=new List<TerminalMatch>();if(string.IsNullOrEmpty(query))return result;
+        var comparison=caseSensitive?StringComparison.Ordinal:StringComparison.OrdinalIgnoreCase;var total=Emulator.Buffer.YBase+Emulator.Rows;
+        for(var row=0;row<total;row++)
+        {
+            var line=Emulator.Buffer.GetLine(row);if(line is null)continue;
+            var text=new StringBuilder();var cells=new List<int>();
+            for(var col=0;col<Math.Min(line.Length,Emulator.Cols);col++){var cell=line[col];if(cell.Width==0)continue;var value=string.IsNullOrEmpty(cell.Content)?" ":cell.Content;for(var k=0;k<value.Length;k++){text.Append(value[k]);cells.Add(col);}}
+            var valueText=text.ToString();var index=0;
+            while((index=valueText.IndexOf(query,index,comparison))>=0){result.Add(new TerminalMatch(row,cells.Count>index?cells[index]:index,query.Length));index+=Math.Max(1,query.Length);}
+        }
+        return result;
+    }
+    public void SelectMatch(TerminalMatch match)
+    {
+        ScrollTo(Math.Clamp(match.Line,0,Math.Max(0,Emulator.Buffer.YBase)));
+        var row=Math.Clamp(match.Line-Emulator.Buffer.ViewportY,0,Emulator.Rows-1);
+        var col=Math.Clamp(match.Column,0,Emulator.Cols-1);var end=Math.Clamp(col+Math.Max(1,match.Length)-1,col,Emulator.Cols-1);
+        Emulator.Selection.StartSelection(col,row);Emulator.Selection.UpdateSelection(end,row);Emulator.Selection.EndSelection();InvalidateVisual();
+    }
+    public void ClearSelection(){Emulator.Selection.ClearSelection();InvalidateVisual();}
     (int Col,int Row) Cell(Point p)=>(Math.Clamp((int)(p.X/cellWidth),0,Emulator.Cols-1),Math.Clamp((int)(p.Y/cellHeight),0,Emulator.Rows-1));
-    protected override void OnPointerPressed(PointerPressedEventArgs e){base.OnPointerPressed(e);if(disposed)return;Focus();var cell=Cell(e.GetPosition(this));if(e.GetCurrentPoint(this).Properties.IsLeftButtonPressed&&(Emulator.MouseTrackingMode==XT.Input.MouseTrackingMode.None||e.KeyModifiers.HasFlag(KeyModifiers.Shift))){selecting=true;Emulator.Selection.StartSelection(cell.Col,cell.Row);e.Pointer.Capture(this);}else SendMouse(e,XT.Input.MouseEventType.Down);e.Handled=true;}
-    protected override void OnPointerMoved(PointerEventArgs e){base.OnPointerMoved(e);if(disposed)return;if(selecting){var c=Cell(e.GetPosition(this));Emulator.Selection.UpdateSelection(c.Col,c.Row);InvalidateVisual();}else if(Emulator.MouseTrackingMode!=XT.Input.MouseTrackingMode.None)SendMouse(e,e.GetCurrentPoint(this).Properties.IsLeftButtonPressed?XT.Input.MouseEventType.Drag:XT.Input.MouseEventType.Move);}
-    protected override void OnPointerReleased(PointerReleasedEventArgs e){base.OnPointerReleased(e);if(disposed)return;if(selecting){Emulator.Selection.EndSelection();selecting=false;e.Pointer.Capture(null);}else SendMouse(e,XT.Input.MouseEventType.Up);e.Handled=true;}
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);if(disposed)return;Focus();var p=e.GetPosition(this);var cell=Cell(p);
+        if(e.Pointer.Type is PointerType.Touch or PointerType.Pen)
+        {
+            selecting=false;touchSelecting=false;
+            if(e.Pointer.Type==PointerType.Pen){selecting=true;Emulator.Selection.StartSelection(cell.Col,cell.Row);e.Pointer.Capture(this);e.Handled=true;return;}
+            touchPanning=true;touchStart=p;touchStartY=p.Y;panStartViewport=Emulator.Buffer.ViewportY;longPress?.Stop();
+            longPress=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(450)};
+            longPress.Tick+=(_,_)=>{longPress?.Stop();if(!touchPanning)return;touchPanning=false;touchSelecting=true;Emulator.Selection.StartSelection(cell.Col,cell.Row);InvalidateVisual();};
+            longPress.Start();e.Pointer.Capture(this);e.Handled=true;return;
+        }
+        if(e.GetCurrentPoint(this).Properties.IsLeftButtonPressed&&(Emulator.MouseTrackingMode==XT.Input.MouseTrackingMode.None||e.KeyModifiers.HasFlag(KeyModifiers.Shift))){selecting=true;Emulator.Selection.StartSelection(cell.Col,cell.Row);e.Pointer.Capture(this);}else SendMouse(e,XT.Input.MouseEventType.Down);e.Handled=true;
+    }
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);if(disposed)return;var p=e.GetPosition(this);
+        if(touchPanning&&!touchSelecting){if(Math.Abs(p.Y-touchStart.Y)>6||Math.Abs(p.X-touchStart.X)>6){longPress?.Stop();var lines=(int)((touchStartY-p.Y)/Math.Max(1,cellHeight));ScrollTo(Math.Clamp(panStartViewport-lines,0,Math.Max(0,Emulator.Buffer.YBase)));}return;}
+        if(touchSelecting){var c=Cell(p);Emulator.Selection.UpdateSelection(c.Col,c.Row);InvalidateVisual();return;}
+        if(selecting){var c=Cell(p);Emulator.Selection.UpdateSelection(c.Col,c.Row);InvalidateVisual();}
+        else if(Emulator.MouseTrackingMode!=XT.Input.MouseTrackingMode.None&&e.Pointer.Type==PointerType.Mouse)SendMouse(e,e.GetCurrentPoint(this).Properties.IsLeftButtonPressed?XT.Input.MouseEventType.Drag:XT.Input.MouseEventType.Move);
+    }
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);if(disposed)return;longPress?.Stop();
+        if(touchSelecting){Emulator.Selection.EndSelection();touchSelecting=false;e.Pointer.Capture(null);e.Handled=true;return;}
+        if(touchPanning){touchPanning=false;e.Pointer.Capture(null);e.Handled=true;return;}
+        if(selecting){Emulator.Selection.EndSelection();selecting=false;e.Pointer.Capture(null);}else if(e.Pointer.Type==PointerType.Mouse)SendMouse(e,XT.Input.MouseEventType.Up);e.Handled=true;
+    }
     void SendMouse(PointerEventArgs e,XT.Input.MouseEventType kind){var p=e.GetCurrentPoint(this).Properties;var b=p.IsRightButtonPressed?XT.Input.MouseButton.Right:p.IsMiddleButtonPressed?XT.Input.MouseButton.Middle:XT.Input.MouseButton.Left;var c=Cell(e.GetPosition(this));var sequence=Emulator.GenerateMouseEvent(b,c.Col,c.Row,kind,Modifiers(e.KeyModifiers));if(!string.IsNullOrEmpty(sequence))Input?.Invoke(sequence);}
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e){base.OnPointerWheelChanged(e);if(disposed)return;if(Emulator.MouseTrackingMode!=XT.Input.MouseTrackingMode.None&&!e.KeyModifiers.HasFlag(KeyModifiers.Shift)){var c=Cell(e.GetPosition(this));var up=e.Delta.Y>0;Input?.Invoke(Emulator.GenerateMouseEvent(up?XT.Input.MouseButton.WheelUp:XT.Input.MouseButton.WheelDown,c.Col,c.Row,up?XT.Input.MouseEventType.WheelUp:XT.Input.MouseEventType.WheelDown,Modifiers(e.KeyModifiers)));}else{Emulator.ScrollLines((int)(-e.Delta.Y*3));ViewportChanged?.Invoke();InvalidateVisual();}e.Handled=true;}
     public void ScrollTo(int line){Emulator.Buffer.ScrollToLine(line);ViewportChanged?.Invoke();InvalidateVisual();}
-    public void Dispose(){disposed=true;Input=null;GridChanged=null;ViewportChanged=null;UiWarning=null;Emulator.Dispose();}
+    public void Dispose(){disposed=true;longPress?.Stop();Input=null;GridChanged=null;ViewportChanged=null;UiWarning=null;SearchRequested=null;Emulator.Dispose();}
 }

@@ -28,7 +28,7 @@ static class Program
         Prompt + "./deploy.sh --env staging\r\n" +
         "\u001b[38;2;152;195;121m✓\u001b[0m Build completed in 12.4s\r\n" +
         "\u001b[38;2;152;195;121m✓\u001b[0m Health check passed \u001b[38;2;98;100;120m(3/3 instances)\u001b[0m\r\n" +
-        "\u001b[38;2;229;192;123m→\u001b[0m Release 0.3.0-preview.5 is live\r\n" +
+        "\u001b[38;2;229;192;123m→\u001b[0m Beta Build 261225002 is live\r\n" +
         Prompt + "docker compose ps\r\n" +
         "\u001b[38;2;98;100;120mNAME       IMAGE            STATUS\u001b[0m\r\n" +
         "web-01     termsy/web:0.3   \u001b[38;2;152;195;121mUp 2 hours (healthy)\u001b[0m\r\n" +
@@ -101,7 +101,7 @@ static class Program
     {
         var fixture = CreateWorkspace();
         var window = CreateWindow(fixture, "Dark");
-        window.Height = 1000;
+        window.Height = 1240;
         Show(window);
         fixture.Workspace.Navigate("Settings");
         Pump();
@@ -134,7 +134,14 @@ static class Program
     }
 
     static MainWindow CreateWindow(Fixture fixture, string theme) =>
-        new(fixture.Workspace, new MemoryPreferences(new Preferences(theme, "pl", "DejaVu Sans Mono", 14, "#9970FF")));
+        new(fixture.Workspace, new MemoryPreferences(new Preferences(theme, "pl", "DejaVu Sans Mono", 14, "#9970FF")), knownHosts: new EmptyKnownHosts());
+
+    sealed class EmptyKnownHosts : IKnownHostStore
+    {
+        public Task<IReadOnlyList<KnownHostEntry>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<KnownHostEntry>>([]);
+        public Task RemoveAsync(string address, int port, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task ClearAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
 
     static Fixture CreateWorkspace(bool terminalHost = false)
     {

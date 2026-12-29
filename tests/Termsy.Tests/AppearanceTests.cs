@@ -23,7 +23,7 @@ public class AppearanceTests
             var color=((ISolidColorBrush)terminal.TerminalBackground).Color;Assert.Equal(palette.IsLight,color.R>200&&color.G>200&&color.B>200);
             terminal.Feed(Encoding.UTF8.GetBytes("keep this output"));terminal.Apply(new(Theme:theme=="Light"?"Forest":"Light"));Assert.Contains("keep this output",terminal.Emulator.GetLine(0));
             vm.Navigate("Form");Avalonia.Threading.Dispatcher.UIThread.RunJobs();var field=w.GetVisualDescendants().OfType<TextBox>().First();var combo=w.GetVisualDescendants().OfType<ComboBox>().First();
-            Assert.True(field.CornerRadius.TopLeft>=10);Assert.True(combo.CornerRadius.TopLeft>=10);Assert.Equal(VerticalAlignment.Center,field.VerticalContentAlignment);Assert.Equal(VerticalAlignment.Center,combo.VerticalContentAlignment);
+            Assert.Equal(UiTokens.ControlRadius,field.CornerRadius.TopLeft);Assert.Equal(UiTokens.ControlRadius,combo.CornerRadius.TopLeft);Assert.Equal(VerticalAlignment.Center,field.VerticalContentAlignment);Assert.Equal(VerticalAlignment.Center,combo.VerticalContentAlignment);
             Assert.DoesNotContain(w.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text?.StartsWith("Agent SSH:")==true);
         }finally{terminal.Dispose();w.Close();}
     }

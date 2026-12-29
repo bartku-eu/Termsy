@@ -10,7 +10,7 @@ public partial class MainWindow
     readonly ISshConnector? sshConnector;readonly ISecretStore sshSecrets;
     readonly Dictionary<Tab,TerminalPane> panes=new();readonly List<Task> cleanup=new();bool allowClose,closing;
     void OpenSettings(){var existing=vm.Tabs.FirstOrDefault(t=>t.View=="Settings");if(existing is not null){vm.Select(existing);return;}if(vm.Active.Host is not null)vm.Add();vm.Navigate("Settings");}
-    string TabTitle(Tab tab) => tab.View!="Terminal"?L(tab.View):$"{(panes.TryGetValue(tab,out var p)?p.State switch {ConnectionState.Connected=>"●",ConnectionState.Connecting or ConnectionState.AwaitingCredentials=>"◌",ConnectionState.Error=>"!",_=>"○"}:"○")}  {tab.Host?.Name}";
+    string TabTitle(Tab tab) => tab.View!="Terminal"?L(tab.View):tab.Host?.Name??L("Terminal");
     string TabHint(Tab tab)=>tab.View=="Terminal"?$"{tab.Host?.Name} ({tab.Host?.Address}:{tab.Host?.Port}) · {L(panes.TryGetValue(tab,out var p)?p.State.ToString():"Disconnected")}":L(tab.View);
     void RequestConnect(Host host)
     {

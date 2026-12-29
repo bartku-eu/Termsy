@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Status: <strong>Beta</strong> · Build <strong>261225002</strong> · Windows 11 x64 (desktop + Surface Go 2 at 150%)
+  Status: <strong>Beta</strong> · Build <strong>261229016</strong> · Windows 11 x64 (desktop + Surface Go 2 at 150%)
 </p>
 
 <p align="center">
@@ -30,16 +30,18 @@
 | --- | --- |
 | ![SSH terminal in the dark theme](docs/screenshots/terminal-dark.png) | ![SSH terminal in the light theme](docs/screenshots/terminal-light.png) |
 
-| Settings | |
+| Settings | Tabs — overflow arrows |
 | --- | --- |
-| ![Theme, language and terminal settings](docs/screenshots/settings-dark.png) | Screenshots are headless renders (`Avalonia.Headless` + Skia) with fictitious demo data. The terminal session is a preview scenario — the harness makes no network connection. |
+| ![Theme, language and terminal settings](docs/screenshots/settings-dark.png) | ![Many tabs with left and right scroll arrows](docs/screenshots/tabs-overflow-dark.png) |
+
+Screenshots are headless renders (`Avalonia.Headless` + Skia) with fictitious demo data. The terminal session is a preview scenario — the harness makes no network connection.
 
 Regenerate: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 
 ## Features
 
 - **Hosts:** a new connection saves the host locally; the `⋯` menu supports edit, duplicate and confirmed delete; a star marks favourites; offline search and sort by name.
-- **Tabs:** rearrange and close with the middle mouse button, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`; closing the last tab exits with safe SSH session cleanup.
+- **Tabs:** fixed 180 × 36 DIP, rearrange and close with the middle mouse button, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`; when tabs overflow, left/right scroll arrows appear at the end of the strip and the active tab stays visible; closing the last tab exits with safe SSH session cleanup.
 - **SSH terminal:** Connect turns the current tab into a terminal; password/passphrase or saved secret; fingerprint comparison and acceptance on first connect and blocking after a key change; history only of real sessions; disconnect/reconnect in the status bar.
 - **Security:** optional password/passphrase storage only in the system credential vault (Windows Credential Manager); otherwise only host data is saved; changing address, port, user, method or key path requires re-entering the secret.
 - **Themes:** system, light, dark, Midnight, Forest and Rose across the app and terminal; changing theme keeps live sessions and terminal content; configurable cursor colour.
@@ -54,7 +56,7 @@ Regenerate: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 | SSH | SSH.NET 2026.0.0 |
 | Platform | Windows 11 x64 (desktop + Surface Go 2 at 150%); Linux deferred |
 | Tests | xUnit, loopback SSH fixture |
-| Build | `YYMMDDNNN` in `build-state.json`; current `261225002` |
+| Build | `YYMMDDNNN` in `build-state.json`; current `261229016` |
 
 ## Build and tests
 

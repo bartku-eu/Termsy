@@ -9,7 +9,7 @@ namespace Termsy.Tests;
 public class LayoutTests
 {
     [AvaloniaTheory]
-    [InlineData(510,2)] [InlineData(780,3)] [InlineData(300,1)] [InlineData(1100,4)]
+    [InlineData(510,1)] [InlineData(780,2)] [InlineData(300,1)] [InlineData(1100,3)]
     public void FavoriteCardsHaveEqualWidthsAndGutters(double width,int columns)
     {
         var panel=new AdaptiveHostPanel();
@@ -30,12 +30,33 @@ public class LayoutTests
             var caption=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabCaption");
             var row=Assert.IsType<DockPanel>(caption.Parent);
             var close=Assert.IsType<Button>(row.Children[0]);
-            Assert.IsType<Avalonia.Controls.Shapes.Path>(close.Content);Assert.True(Assert.IsType<TabSurface>(row.Parent).IsActive);
+            Assert.IsType<Avalonia.Controls.Viewbox>(close.Content);var surface=Assert.IsType<TabSurface>(row.Parent);Assert.True(surface.IsActive);
+            Assert.Equal(180,surface.Width);Assert.Equal(36,surface.Height);
             Assert.Equal(Avalonia.Layout.HorizontalAlignment.Left,caption.HorizontalContentAlignment);
-            var scale=Assert.IsType<Avalonia.Media.ScaleTransform>(((Avalonia.Controls.Shapes.Path)close.Content!).RenderTransform);
-            Assert.Equal(.5,scale.ScaleX);Assert.Equal(.5,scale.ScaleY);
             var search=w.GetVisualDescendants().OfType<TextBox>().First();
             Assert.Equal(Avalonia.Layout.VerticalAlignment.Center,search.VerticalContentAlignment);
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void HomeBrandUsesCorrectProductName()
+    {
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
+        try {
+            var texts=w.GetVisualDescendants().OfType<TextBlock>().Select(t=>t.Text).ToArray();
+            Assert.Contains("Termsy",texts);
+            Assert.DoesNotContain("Terms y",texts);
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void TitlebarAndTabsUseCompactHeight()
+    {
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
+        try {
+            var bar=w.GetVisualDescendants().OfType<DockPanel>().Single(d=>d.Name=="TitleBar");
+            Assert.Equal(36,bar.Height);
+            Assert.All(w.GetVisualDescendants().OfType<TabSurface>(),t=>{Assert.Equal(180,t.Width);Assert.Equal(36,t.Height);});
+            var newTab=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="NewTab");
+            Assert.Equal(36,newTab.Height);
+            var settings=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="SettingsButton");
+            Assert.Equal(36,settings.Height);
         } finally {w.Close();}
     }
     [AvaloniaFact] public void TitlebarButtonsShareTheSameVerticalCenter()

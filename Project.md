@@ -4,7 +4,7 @@
 
 - **Nazwa:** Termsy
 - **Opis:** wielokartowy klient SSH dla Windows (Linux w przyszłości po 1.0).
-- **Wersja:** `Beta Build 261225002` (przed RTM nie używamy wersji produktowych `0.x`) 
+- **Wersja:** `Beta Build 261229016` (przed RTM nie używamy wersji produktowych `0.x`)
 - **Stack:** C# / .NET 10 / Avalonia 11.3.22 / SSH.NET 2026.0.0 / XTerm.NET 1.0.12
 - **Repozytorium:** `https://github.com/bartku-eu/Termsy` (prywatne)
 - **Status:** Beta, etap 3B + funkcje Beta
@@ -31,6 +31,7 @@
 - Windows: `%APPDATA%\Termsy`
 - Linux: `$XDG_CONFIG_HOME/Termsy` albo `~/.config/Termsy`
 - `hosts.json` schemat 2, `preferences.json` schemat 1
+- `build-state.json` (camelCase): `schema`, `date`, `lastSequence`, `lastBuildId`
 - sekrety wyłącznie w Credential Manager / Secret Service
 - known-hosts z TOFU, bez parsera OpenSSH known_hosts
 
@@ -50,6 +51,19 @@
 - zrzuty: `docs/screenshots/`
 - dokumentacja referencyjna: `docs/reference/`
 - ikona folderu Windows: `desktop.ini` → `assets/icons/termsy.ico`
+
+## 5.1. Design tokens
+
+- belka główna: **36 DIP** (w tym wyszukiwarka, karty i przyciski okna),
+- okno i zakładki: **0 DIP**,
+- zakładki: **180 × 36 DIP** (wspólny standard z Courier i Noteix), 3 DIP akcentu pod aktywną kartą,
+- pasek kart: przy nadmiarze kart na końcu paska pojawiają się strzałki przewijania w lewo/prawo; aktywna karta jest automatycznie widoczna, obsługa rolki i gestu poziomego,
+- karty, panele, pola i przyciski secondary: **4 DIP**,
+- siatka ulubionych: minimalna szerokość karty **300 DIP**, odstęp **12 DIP**,
+- karta hosta: **MinHeight 100 DIP**, padding wewnętrzny 12 DIP,
+- standardowy padding kart: **16 DIP**,
+- przyciski główne: ikona + tekst, bez tła i ramki (kolor akcentu),
+- style kwadratowe i palety stonowane we wszystkich motywach.
 
 ## 6. Odchylenia od standardu universalnego
 

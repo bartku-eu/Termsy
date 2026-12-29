@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Status: <strong>Beta</strong> · Build <strong>261225002</strong> · Windows 11 x64 (desktop + Surface Go 2 przy 150%)
+  Status: <strong>Beta</strong> · Build <strong>261229016</strong> · Windows 11 x64 (desktop + Surface Go 2 przy 150%)
 </p>
 
 <p align="center">
@@ -30,16 +30,18 @@
 | --- | --- |
 | ![Terminal SSH w ciemnym motywie](docs/screenshots/terminal-dark.png) | ![Terminal SSH w jasnym motywie](docs/screenshots/terminal-light.png) |
 
-| Ustawienia | |
+| Ustawienia | Karty — strzałki przewijania |
 | --- | --- |
-| ![Ustawienia motywów, języka i terminala](docs/screenshots/settings-dark.png) | Zrzuty wygenerowano w trybie headless (`Avalonia.Headless` + Skia) na fikcyjnych danych demonstracyjnych. Sesja terminala jest scenariuszem podglądu — harness nie otwiera połączenia sieciowego. |
+| ![Ustawienia motywów, języka i terminala](docs/screenshots/settings-dark.png) | ![Wiele kart ze strzałkami przewijania w lewo i prawo](docs/screenshots/tabs-overflow-dark.png) |
+
+Zrzuty wygenerowano w trybie headless (`Avalonia.Headless` + Skia) na fikcyjnych danych demonstracyjnych. Sesja terminala jest scenariuszem podglądu — harness nie otwiera połączenia sieciowego.
 
 Regeneracja: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 
 ## Funkcje
 
 - **Hosty:** nowe połączenie zapisuje host lokalnie; menu `⋯` umożliwia edycję, duplikowanie i usuwanie z potwierdzeniem; gwiazdka zapisuje ulubione; wyszukiwanie offline i sortowanie po nazwie.
-- **Karty:** przestawianie i zamykanie środkowym przyciskiem myszy, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`; zamknięcie ostatniej karty zamyka aplikację z bezpiecznym sprzątaniem sesji SSH.
+- **Karty:** stały rozmiar 180 × 36 DIP, przestawianie i zamykanie środkowym przyciskiem myszy, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`; przy nadmiarze kart na końcu paska pojawiają się strzałki przewijania w lewo/prawo, a aktywna karta pozostaje widoczna; zamknięcie ostatniej karty zamyka aplikację z bezpiecznym sprzątaniem sesji SSH.
 - **Terminal SSH:** przycisk Połącz zamienia kartę w terminal; hasło/passphrase lub zapisany sekret; porównanie i akceptacja fingerprintu przy pierwszym połączeniu, blokada po zmianie klucza; historia tylko rzeczywistych sesji; rozłącz/połącz ponownie w pasku stanu.
 - **Bezpieczeństwo:** opcjonalne zapamiętanie hasła/passphrase wyłącznie w systemowym magazynie (Windows Credential Manager); bez tego zapisywane są tylko dane hosta; zmiana adresu, portu, użytkownika, metody lub ścieżki klucza wymaga ponownego podania sekretu.
 - **Motywy:** systemowy, jasny, ciemny, Północ, Leśny i Różany dla całej aplikacji i terminala; zmiana motywu zachowuje działające sesje i zawartość terminala; kolor kursora konfigurowalny.
@@ -54,7 +56,7 @@ Regeneracja: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 | SSH | SSH.NET 2026.0.0 |
 | Platforma | Windows 11 x64 (desktop + Surface Go 2 przy 150%); Linux odłożony |
 | Testy | xUnit, loopback SSH fixture |
-| Build | `YYMMDDNNN` w `build-state.json`; obecnie `261225002` |
+| Build | `YYMMDDNNN` w `build-state.json`; obecnie `261229016` |
 
 ## Budowanie i testy
 

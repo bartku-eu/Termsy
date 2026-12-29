@@ -39,17 +39,17 @@ def main():
         acquire_lock(lock)
         try:
             data = json.loads(STATE.read_text(encoding="utf-8"))
-            if data.get("Schema") != 1 or not isinstance(data.get("Date"), str) or not isinstance(data.get("LastSequence"), int):
+            if data.get("schema") != 1 or not isinstance(data.get("date"), str) or not isinstance(data.get("lastSequence"), int):
                 raise SystemExit("build-state.json is malformed; refusing to reset it.")
-            if data["LastSequence"] < 0 or data["LastSequence"] > 999:
+            if data["lastSequence"] < 0 or data["lastSequence"] > 999:
                 raise SystemExit("build-state.json has an invalid sequence; investigate first.")
             today = datetime.date.today()
             date_text = today.strftime("%Y-%m-%d")
-            sequence = 1 if data["Date"] != date_text else data["LastSequence"] + 1
+            sequence = 1 if data["date"] != date_text else data["lastSequence"] + 1
             if sequence > 999:
                 raise SystemExit("Daily Build ID sequence reached 999; ask the owner before changing the format.")
             build_id = today.strftime("%y%m%d") + f"{sequence:03d}"
-            updated = {"Schema": 1, "Date": date_text, "LastSequence": sequence, "LastBuildId": build_id}
+            updated = {"schema": 1, "date": date_text, "lastSequence": sequence, "lastBuildId": build_id}
             fd, temp_name = tempfile.mkstemp(prefix=".build-state.", suffix=".tmp", dir=ROOT)
             try:
                 with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as temp:

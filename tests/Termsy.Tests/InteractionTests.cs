@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Termsy.Core;
@@ -91,7 +92,7 @@ public class InteractionTests
     }
     [AvaloniaFact] public void WheelMovesPageInBothDirectionsAndShowsScrollbar()
     {
-        var w=new MainWindow(TestWorkspace.Create(),new Store()) {Width=760,Height=560};w.Show();
+        var vm=TestWorkspace.Create();var w=new MainWindow(vm,new Store()) {Width=760,Height=560};w.Show();vm.Navigate("Hosts");Dispatcher.UIThread.RunJobs();
         try {
             var scroll=w.GetVisualDescendants().OfType<TransientScrollViewer>().Single();
             Assert.True(scroll.Extent.Height>scroll.Viewport.Height);
@@ -101,6 +102,47 @@ public class InteractionTests
             Assert.True(scroll.Offset.Y>0);Assert.Equal(1,bar.Opacity);
             var offset=scroll.Offset.Y;
             w.MouseWheel(new Point(450,420),new Vector(0,3));Dispatcher.UIThread.RunJobs();Assert.True(scroll.Offset.Y<offset);
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void SingleTabHidesScrollArrows()
+    {
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
+        try {
+            Dispatcher.UIThread.RunJobs();
+            var arrows=w.GetVisualDescendants().OfType<StackPanel>().Single(s=>s.Name=="TabScrollButtons");
+            Assert.Equal(0,arrows.Opacity);
+            Assert.False(arrows.IsHitTestVisible);
+            var left=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabScrollLeft");
+            var right=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabScrollRight");
+            Assert.False(left.IsEnabled);Assert.False(right.IsEnabled);
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void OverflowingTabsShowArrowsAndScrollBothWays()
+    {
+        var vm=TestWorkspace.Create();for(var i=0;i<7;i++)vm.Add();
+        var w=new MainWindow(vm,new Store());w.Show();
+        try {
+            Dispatcher.UIThread.RunJobs();
+            var scroll=w.GetVisualDescendants().OfType<ScrollViewer>().Single(s=>s.Name=="TabScroll");
+            var arrows=w.GetVisualDescendants().OfType<StackPanel>().Single(s=>s.Name=="TabScrollButtons");
+            var left=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabScrollLeft");
+            var right=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabScrollRight");
+            Assert.True(scroll.Extent.Width>scroll.Viewport.Width);
+            Assert.Equal(1,arrows.Opacity);Assert.True(arrows.IsHitTestVisible);
+            // The newly added active tab is automatically scrolled into view at the right edge.
+            var end=scroll.Offset.X;Assert.True(end>0);
+            Assert.False(right.IsEnabled);Assert.True(left.IsEnabled);
+            left.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Dispatcher.UIThread.RunJobs();
+            Assert.True(scroll.Offset.X<end);Assert.True(right.IsEnabled);
+            var leftOffset=scroll.Offset.X;
+            right.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Dispatcher.UIThread.RunJobs();
+            Assert.True(scroll.Offset.X>leftOffset);Assert.False(right.IsEnabled);
+            w.MouseWheel(new Point(300,18),new Vector(0,3));Dispatcher.UIThread.RunJobs();
+            Assert.True(scroll.Offset.X<end);
+            w.MouseWheel(new Point(300,18),new Vector(0,-3));Dispatcher.UIThread.RunJobs();
+            Assert.True(scroll.Offset.X>leftOffset);
+            w.Width=2000;Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0,arrows.Opacity);Assert.False(arrows.IsHitTestVisible);
         } finally {w.Close();}
     }
     [Fact] public void ReorderKeepsTabIdentityAndActiveSession()

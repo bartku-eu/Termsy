@@ -25,7 +25,8 @@ public partial class MainWindow : Window
     Dictionary<string,string[]> strings;
     readonly DockPanel root = new(); StackPanel tabs = new() { Orientation = Orientation.Horizontal, Spacing = 5 };
     readonly ContentControl body = new(); Host? editing; bool light;
-    readonly Border windowFrame = new() { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), ClipToBounds = true };
+    ScrollViewer? tabScrollViewer; StackPanel? tabScrollButtons; Button? tabScrollLeftButton, tabScrollRightButton; bool revealActiveTab;
+    readonly Border windowFrame = new() { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(0), ClipToBounds = true };
     bool preferencesWritable = true; bool preferencesBusy;
     ThemePalette Palette=>ThemePalette.Resolve(prefs.Theme,light);
     IBrush Surface => Brush(Palette.Surface);
@@ -42,13 +43,13 @@ public partial class MainWindow : Window
         strings = JsonSerializer.Deserialize<Dictionary<string,string[]>>(stream)!;
         Title = "Termsy"; FontFamily = new FontFamily("Segoe UI, DejaVu Sans"); Width = 1120; Height = 790; MinWidth = 760; MinHeight = 560;
         Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico")));
-        ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 42;
-        TransparencyLevelHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None };
+        ExtendClientAreaToDecorationsHint = true; ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome; ExtendClientAreaTitleBarHeightHint = 36;
+        TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
         windowFrame.Child = root; Content = windowFrame; vm.PropertyChanged += (_,_) => { Render(); ScheduleSessionSave(); }; ActualThemeVariantChanged += (_,_) => Render();
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty || e.Property.Name == "RenderScaling") Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets); };
         PositionChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateWindowInsets);
         Opened += (_, _) => UpdateWindowInsets();
-        SizeChanged+=(_,_)=>UpdateTabWidths();
+        SizeChanged+=(_,_)=>{UpdateTabWidths();revealActiveTab=true;};
         Opened += async (_, _) => {if(!vm.IsLoaded)await RunAsync(vm.LoadAsync,"LoadError");RestoreSession();};
         Closing+=OnClosingSsh;
         AddHandler(KeyDownEvent,(_,e) => { if(e.KeyModifiers == KeyModifiers.Control) { if(e.Key == Key.T){vm.Add();e.Handled=true;} if(e.Key == Key.W){_=CloseTabAsync(vm.Active);e.Handled=true;} if(e.Key == Key.Tab){vm.Select(vm.Tabs[(vm.Tabs.IndexOf(vm.Active)+1)%vm.Tabs.Count]);e.Handled=true;} } },RoutingStrategies.Tunnel);
@@ -73,30 +74,29 @@ public partial class MainWindow : Window
         var button=Button(label,()=>{},primary);
         button.Click+=async (_,_)=>{button.IsEnabled=false;try{await action();}finally{button.IsEnabled=true;}};return button;
     }
-    Button Button(string text, Action action, bool primary = false) { var b = new Button { Content = text, MinHeight = 40, Padding = new Thickness(14,8), CornerRadius = new CornerRadius(10), VerticalContentAlignment=VerticalAlignment.Center, Background = primary ? Brush(light?Palette.Accent:"#7136D6") : Panel, Foreground = primary ? Brushes.White : Foreground, BorderBrush = Brush(Palette.Border), BorderThickness = new Thickness(1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
+    Button Button(string text, Action action, bool primary = false) { var ink = primary ? Brush(Palette.Accent) : Foreground; var b = new Button { Content = text, MinHeight = primary ? 40 : 36, Padding = new Thickness(primary ? 8 : 14, primary ? 6 : 5), CornerRadius = new CornerRadius(UiTokens.ControlRadius), VerticalContentAlignment=VerticalAlignment.Center, Background = primary ? Brushes.Transparent : Panel, Foreground = ink, BorderBrush = primary ? Brushes.Transparent : Brush(Palette.Hairline), BorderThickness = new Thickness(primary ? 0 : 1) }; b.Click += (_,_)=>action(); ToolTip.SetTip(b,text); return b; }
+    Button IconTextButton(string iconKey, string text, Action action, bool primary = false) { var b = Button(text, action, primary); var ink = primary ? Brush(Palette.Accent) : Foreground; var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; row.Children.Add(AppIcons.Make(iconKey, 16, ink)); row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, Foreground = ink }); b.Content = row; return b; }
+    Button AsyncIconButton(string iconKey, Func<Task> action, string? color = null) { var b = IconButton(iconKey, iconKey, ()=>{}, color); b.Click += async (_,_) => { b.IsEnabled = false; try { await action(); } finally { b.IsEnabled = true; } }; return b; }
     void UpdateWindowInsets()
     {
         // Windows keeps resize borders outside the work area when maximized.
         windowFrame.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : new Thickness(0);
-        windowFrame.CornerRadius = WindowState == WindowState.Maximized ? new CornerRadius(0) : new CornerRadius(8);
+        windowFrame.CornerRadius = new CornerRadius(0);
     }
-    Button IconButton(string glyph, string label, Action action, string? color = null)
+    Button IconButton(string iconKey, string label, Action action, string? color = null, string? name = null, bool compact = false)
     {
         var ink = color is null ? Foreground : Brush(color);
-        object content = glyph;
-        var geometry = glyph switch { "×" => "M 3,3 L 15,15 M 15,3 L 3,15", "−" => "M 2,9 L 16,9", "□" => "M 3,3 L 15,3 L 15,15 L 3,15 Z", "+" => "M 9,2 L 9,16 M 2,9 L 16,9", "⚙" => "M 7,1 L 11,1 L 11.5,3 L 13,4 L 15,3.5 L 17,7 L 15.5,8.5 L 15.5,10 L 17,11 L 15,14.5 L 13,14 L 11.5,15 L 11,17 L 7,17 L 6.5,15 L 5,14 L 3,14.5 L 1,11 L 2.5,10 L 2.5,8.5 L 1,7 L 3,3.5 L 5,4 L 6.5,3 Z M 12,9 A 3,3 0 1 1 6,9 A 3,3 0 1 1 12,9", _ => null };
-        if (geometry is not null) content = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(geometry), Stroke = ink, StrokeThickness = 1.8, Width = 18, Height = 18, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var button = new Button { Content = content, Width = 42, Height = 34, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink, FontSize = 22 };
-        button.Name = glyph switch { "+" => "NewTab", "⚙" => "SettingsButton", "×" => "WindowClose", "−" => "WindowMinimize", "□" => "WindowMaximize", _ => null };
+        var button = new Button { Content = AppIcons.Make(iconKey, compact ? 12 : 16, ink, compact ? 1.4 : 1.6), Width = compact ? 28 : 36, Height = compact ? 30 : 36, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(0), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = ink };
+        button.Name = name ?? iconKey switch { AppIcons.Plus => "NewTab", AppIcons.Settings => "SettingsButton", AppIcons.Close => "WindowClose", AppIcons.Minimize => "WindowMinimize", AppIcons.Maximize => "WindowMaximize", _ => null };
         button.Template = new FuncControlTemplate<Button>((owner, _) => {
-            var highlight = new Border { Name = "IconHighlight", CornerRadius = new CornerRadius(5), Margin = new Thickness(2), Background = Brushes.Transparent,
+            var highlight = new Border { Name = "IconHighlight", CornerRadius = new CornerRadius(UiTokens.IconRadius), Margin = compact ? new Thickness(0) : new Thickness(2), Background = Brushes.Transparent,
                 Child = new ContentPresenter { Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = owner.HorizontalContentAlignment, VerticalContentAlignment = owner.VerticalContentAlignment } };
             void UpdateHighlight()
             {
                 var close = owner.Name == "WindowClose";
-                highlight.Background = owner.Name == "TabCaption" ? Brushes.Transparent : owner.IsPressed
-                    ? Brush(close ? "#66F36678" : "#509970FF")
-                    : owner.IsPointerOver ? Brush(close ? "#3DF36678" : light ? "#269970FF" : "#339970FF") : Brushes.Transparent;
+                highlight.Background = owner.IsPressed
+                    ? Brush(close ? "#66F36678" : Palette.SoftHover)
+                    : owner.IsPointerOver ? Brush(close ? "#3DF36678" : Palette.SoftHover) : Brushes.Transparent;
             }
             owner.PropertyChanged += (_, e) => { if (e.Property == IsPointerOverProperty || e.Property == Avalonia.Controls.Button.IsPressedProperty) UpdateHighlight(); };
             UpdateHighlight(); return highlight;
@@ -170,92 +170,153 @@ public partial class MainWindow : Window
         surface.PointerCaptureLost += (_, _) => { start = null; dragging = false; middlePressed=false; surface.RenderTransform = null; surface.Opacity = 1; surface.ZIndex = tab == vm.Active ? 1 : 0; };
     }
     StackPanel Stack(params Control[] children) { var p = new StackPanel { Spacing = 14 }; foreach(var c in children) p.Children.Add(c); return p; }
-    Border Card(Control child, double padding = 18) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = Brush(Palette.Border) };
+    Border Card(Control child, double padding = 16) => new() { Child = child, Padding = new Thickness(padding), Background = Panel, CornerRadius = new CornerRadius(UiTokens.PanelRadius), BorderThickness = new Thickness(1), BorderBrush = Brush(Palette.Hairline) };
+    Control TabIcon(Tab tab) => AppIcons.Make(tab.View switch { "Settings"=>AppIcons.Settings, "Hosts"=>AppIcons.Hosts, "Form"=>AppIcons.Form, "Terminal"=>AppIcons.Host, _=>AppIcons.Home }, 14, tab==vm.Active?Brush(Palette.Text):Brush(Palette.IconInk), 1.5);
     void Render()
     {
         SynchronizeSessions();
         var requested=ThemePalette.Resolve(prefs.Theme,ActualThemeVariant==ThemeVariant.Light);
         RequestedThemeVariant = prefs.Theme=="System"?ThemeVariant.Default:requested.IsLight?ThemeVariant.Light:ThemeVariant.Dark;
         light = prefs.Theme=="System"?ActualThemeVariant==ThemeVariant.Light:requested.IsLight;
-        Background = Brushes.Transparent; TransparencyBackgroundFallback = Surface; body.Background = Surface;
-        windowFrame.BorderBrush = new SolidColorBrush(Color.Parse(Palette.Accent),.55);
+        Background = Surface; TransparencyBackgroundFallback = Surface; body.Background = Surface;
+        windowFrame.Background = Surface; windowFrame.BorderBrush = Brush(Palette.Hairline);
         Foreground = Brush(Palette.Text);ApplyInputStyles(this);
-        root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(8,0) };
-        var bar = new DockPanel { Name = "TitleBar", Height = 40, Background = new SolidColorBrush(Color.Parse(Palette.Chrome),.88), LastChildFill = true };
+        root.Children.Clear(); tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, Margin = new Thickness(0) };
+        var bar = new DockPanel { Name = "TitleBar", Height = UiTokens.TitleBarHeight, Background = Brush(Palette.TitleSurface), LastChildFill = true };
         var chrome = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0, Margin = new Thickness(4,0), VerticalAlignment = VerticalAlignment.Center };
-        chrome.Children.Add(IconButton("⚙",L("Settings"),OpenSettings)); chrome.Children.Add(IconButton("−",L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF")); chrome.Children.Add(IconButton("□",L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87")); chrome.Children.Add(IconButton("×",L("Close"),Close,"#F36678"));
+        chrome.Children.Add(IconButton(AppIcons.Settings,L("Settings"),OpenSettings));
+        chrome.Children.Add(IconButton(AppIcons.Minimize,L("Minimize"),()=>WindowState = WindowState.Minimized,"#53A7FF","WindowMinimize"));
+        chrome.Children.Add(IconButton(AppIcons.Maximize,L("Maximize"),()=>WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized,"#45CD87","WindowMaximize"));
+        chrome.Children.Add(IconButton(AppIcons.Close,L("Close"),Close,"#F36678","WindowClose"));
         DockPanel.SetDock(chrome,Dock.Right); bar.Children.Add(chrome);
-        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Margin = new Thickness(12,0,12,0) }; brand.Children.Add(new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico"))), Width = 24, Height = 24 }); var brandText = Text("Termsy",14); brandText.FontWeight = FontWeight.Bold; brand.Children.Add(brandText); DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
+        var brand = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.ico"))), Width = 22, Height = 22, Margin = new Thickness(10,0,10,0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(brand,Dock.Left); bar.Children.Add(brand);
         foreach(var tab in vm.Tabs) {
             var active = tab == vm.Active;
-            var row = new DockPanel {Background=Brushes.Transparent};
-            var close = IconButton("×",L("CloseTab"),()=>_=CloseTabAsync(tab)); close.Name = "TabClose"; close.Width = 24; close.Height = 30; close.Margin=new Thickness(0,0,6,0);
-            var closeIcon = (Avalonia.Controls.Shapes.Path)close.Content!; closeIcon.RenderTransform = new ScaleTransform(.5,.5); closeIcon.RenderTransformOrigin = RelativePoint.Center;
-            DockPanel.SetDock(close,Dock.Right); row.Children.Add(close);
-            var caption = IconButton(TabTitle(tab),TabHint(tab),()=>{}); caption.Name = "TabCaption"; caption.Content=new TextBlock{Text=TabTitle(tab),TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center,Foreground=Foreground,FontSize=13};caption.Width = double.NaN; caption.MinWidth = 0;caption.FontSize = 13; caption.Foreground = Foreground; caption.Padding = new Thickness(12,0,8,0); caption.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(caption);
-            caption.Tag = tab;
-            caption.HorizontalContentAlignment = HorizontalAlignment.Left;
-            var nextIsActive=vm.Tabs.IndexOf(tab)+1<vm.Tabs.Count&&vm.Tabs[vm.Tabs.IndexOf(tab)+1]==vm.Active;
-            var surface = new TabSurface { Name = "TabSurface", IsActive = active, ZIndex = active ? 1 : 0, Child = row, CornerRadius = new CornerRadius(9,9,0,0), Background = active ? Surface : Brushes.Transparent,HoverBrush=new SolidColorBrush(Color.Parse(Palette.Accent),.09),SeparatorBrush=nextIsActive?null:Brush(Palette.Border), Margin = new Thickness(0,4,0,0), Height = 36 };
+            var row = new DockPanel { Background = Brushes.Transparent, Height = UiTokens.TabHeight, LastChildFill = true };
+            var close = IconButton(AppIcons.Close, L("CloseTab"), ()=>_=CloseTabAsync(tab), null, "TabClose", true); close.Margin = new Thickness(0,0,4,0);
+            DockPanel.SetDock(close, Dock.Right); row.Children.Add(close);
+            var icon = TabIcon(tab); icon.Margin = new Thickness(10,0,7,0); DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
+            var caption = new Button { Name = "TabCaption", Tag = tab, Content = new TextBlock { Text = TabTitle(tab), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Foreground = active ? Brush(Palette.Text) : Brush(Palette.Muted), FontSize = 12, FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal }, Padding = new Thickness(0,0,4,0), Height = UiTokens.TabHeight, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = active ? Brush(Palette.Text) : Brush(Palette.Muted) };
+            row.Children.Add(caption);
+            var surface = new TabSurface { Name = "TabSurface", IsActive = active, ZIndex = active ? 1 : 0, Child = row, Width = UiTokens.TabWidth, Height = UiTokens.TabHeight, Background = active ? Surface : Brushes.Transparent, HoverBrush = Brush(Palette.SoftHover), SeparatorBrush = Brush(Palette.Hairline), AccentBrush = Brush(Palette.Accent), Margin = new Thickness(0) };
             EnableTabReordering(surface,tab); tabs.Children.Add(surface);
         }
-        var addTab=IconButton("+",L("NewTab"),vm.Add);addTab.Width=32;tabs.Children.Add(addTab);UpdateTabWidths();
-        var tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        bar.Children.Add(tabScroll); EnableTitleBarDragging(bar);
-        DockPanel.SetDock(bar,Dock.Top); root.Children.Add(bar);
+        var addTab=IconButton(AppIcons.Plus,L("NewTab"),vm.Add,null,"NewTab");addTab.Width=36;addTab.Height=36;tabs.Children.Add(addTab);
+        var tabScroll = new ScrollViewer { Name = "TabScroll", Content = tabs, Height = UiTokens.TabHeight, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, VerticalAlignment = VerticalAlignment.Center };
+        var scrollLeft = IconButton(AppIcons.ChevronLeft, L("ScrollTabsLeft"), ()=>ScrollTabsBy(-UiTokens.TabWidth), null, "TabScrollLeft");
+        var scrollRight = IconButton(AppIcons.ChevronRight, L("ScrollTabsRight"), ()=>ScrollTabsBy(UiTokens.TabWidth), null, "TabScrollRight");
+        scrollLeft.Width = 36; scrollLeft.Height = UiTokens.TabHeight; scrollRight.Width = 36; scrollRight.Height = UiTokens.TabHeight;
+        var scrollArrows = new StackPanel { Name = "TabScrollButtons", Orientation = Orientation.Horizontal, Spacing = 0, VerticalAlignment = VerticalAlignment.Center, Opacity = 0, IsHitTestVisible = false };
+        scrollArrows.Children.Add(scrollLeft); scrollArrows.Children.Add(scrollRight);
+        tabScrollViewer = tabScroll; tabScrollButtons = scrollArrows; tabScrollLeftButton = scrollLeft; tabScrollRightButton = scrollRight; revealActiveTab = true;
+        tabScroll.ScrollChanged += (_, _) => { if (ReferenceEquals(tabScrollViewer, tabScroll)) UpdateTabScrollState(); };
+        tabScroll.AddHandler(PointerWheelChangedEvent, (_, e) => {
+            if (!ReferenceEquals(tabScrollViewer, tabScroll) || tabScroll.Extent.Width <= tabScroll.Viewport.Width + 0.5) return;
+            var delta = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : -e.Delta.Y;
+            if (Math.Abs(delta) < 0.001) return;
+            ScrollTabsBy(delta * 60); e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        bar.LayoutUpdated += (_, _) => {
+            if (!ReferenceEquals(tabScrollViewer, tabScroll)) return;
+            UpdateTabScrollState();
+            if (revealActiveTab) { revealActiveTab = false; EnsureActiveTabVisible(); UpdateTabScrollState(); }
+        };
+        DockPanel.SetDock(scrollArrows, Dock.Right); bar.Children.Add(scrollArrows);
+        bar.Children.Add(tabScroll);
+        var barFrame = new Border { Height = UiTokens.TitleBarHeight, Background = Brush(Palette.TitleSurface), BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(0), Child = bar };
+        EnableTitleBarDragging(bar);
+        DockPanel.SetDock(barFrame,Dock.Top); root.Children.Add(barFrame);
         var status = Text(L(!vm.IsLoaded?"Loading":vm.LoadFailed?"LoadError":vm.SecretCleanupPending?"CleanupPending":!preferencesWritable?"PreferencesError":"Stage3"),11,Muted); status.TextWrapping=TextWrapping.Wrap;status.Margin = new Thickness(22,8); var footer = new Border { Child = status, Background = Surface }; DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
         foreach(var pane in panes.Values)pane.Apply(prefs,light);
         body.Content = vm.Active.View switch { "Settings"=>Settings(), "Form"=>Form(), "Hosts"=>Hosts(), "Terminal"=>panes.TryGetValue(vm.Active,out var terminal)?terminal:DisconnectedTerminal(vm.Active), _=>Home() };
         root.Children.Add(body);
     }
     Control Page(Control child) => new TransientScrollViewer { Content = new Border { Padding = new Thickness(30,24), Child = child }, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-    Control SearchBar(Action<string> changed)
+    TextBox SearchField(string watermark, Action<string> changed)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 14 };
-        var search = new TextBox { Watermark = L("Search"), Height = 44, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(14,0), CornerRadius = new CornerRadius(12) };
-        search.TextChanged += (_,_)=>changed(search.Text ?? ""); grid.Children.Add(search);
-        var add = Button("+  " + L("New"),()=> { editing = null; vm.Navigate("Form"); },true);add.IsEnabled=vm.CanEdit; Grid.SetColumn(add,1); grid.Children.Add(add); return grid;
+        var search = new TextBox { Watermark = watermark, MinHeight = 40, Height = 40, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(14,0), CornerRadius = new CornerRadius(UiTokens.ControlRadius) };
+        search.TextChanged += (_,_) => changed(search.Text ?? ""); return search;
     }
     Control Home()
     {
-        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.png"))), Width = 94, Height = 94 };
-        var title = Text("Termsy",38); title.FontWeight = FontWeight.Bold;
-        var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 }; heading.Children.Add(logo); heading.Children.Add(Stack(title,Text(L("Tagline"),17,Muted)));
-        if(vm.LoadFailed)return Page(Stack(heading,Text(L("LoadError")),AsyncButton(L("Reload"),async()=>{await RunAsync(vm.LoadAsync,"LoadError");})));
-        if(!vm.IsLoaded)return Page(Stack(heading,Text(L("Loading"))));
-        if(vm.Hosts.Count==0)return Page(Stack(heading,Card(Stack(Text(L("EmptyTitle"),24),Text(L("Empty"),16,Muted),Button("+  "+L("New"),()=>{editing=null;vm.Navigate("Form");},true)))));
-        var favorites = new AdaptiveHostPanel(); var recent = new StackPanel { Spacing = 8 };var recentTitle=Text(L("Recent"),18);
+        var logo = new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Termsy.Desktop/Assets/termsy.png"))), Width = 28, Height = 28 };
+        var title = Text("Termsy",18); title.FontSize = 18; title.FontWeight = FontWeight.SemiBold;
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center }; brand.Children.Add(logo); brand.Children.Add(title);
+        if(vm.LoadFailed)return Page(Stack(brand,Text(L("LoadError")),AsyncButton(L("Reload"),async()=>{await RunAsync(vm.LoadAsync,"LoadError");})));
+        if(!vm.IsLoaded)return Page(Stack(brand,Text(L("Loading"))));
+        if(vm.Hosts.Count==0)return Page(Stack(brand,Card(Stack(Text(L("EmptyTitle"),24),Text(L("Empty"),16,Muted),IconTextButton(AppIcons.Plus,L("New"),()=>{editing=null;vm.Navigate("Form");},true)))));
+        var favorites = new AdaptiveHostPanel(); var recent = new StackPanel { Spacing = 0 }; var recentTitle = Text(L("Recent"),17);
+        var recentList = new Border { Background = Panel, BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(UiTokens.PanelRadius), ClipToBounds = true, Child = recent };
+        var favoritesSection = new StackPanel { Spacing = 10 }; favoritesSection.Children.Add(Section("Favorites")); favoritesSection.Children.Add(favorites);
+        var recentSection = new StackPanel { Spacing = 10 }; recentSection.Children.Add(recentTitle); recentSection.Children.Add(recentList);
         void Filter(string query) {
-            favorites.Children.Clear(); recent.Children.Clear();var matches=vm.Search(query).ToArray();
+            favorites.Children.Clear(); recent.Children.Clear(); var matches = vm.Search(query).ToArray();
             foreach(var host in matches.Where(h=>h.Favorite)) favorites.Children.Add(HostCard(host));
-            var searching=!string.IsNullOrWhiteSpace(query);recentTitle.Text=L(searching?"SearchResults":"Recent");
-            IEnumerable<Host> rows=searching?matches:matches.Where(h=>h.LastConnectedAt is not null).OrderByDescending(h=>h.LastConnectedAt);
-            foreach(var host in rows) recent.Children.Add(HostRow(host,false));
-            if(recent.Children.Count==0)recent.Children.Add(Text(L(searching?"NoResults":"NoHistory"),14,Muted));
-            if(favorites.Children.Count==0)favorites.Children.Add(Text(L("NoFavorites"),14,Muted));
+            var searching = !string.IsNullOrWhiteSpace(query); recentTitle.Text = L(searching?"SearchResults":"Recent");
+            IEnumerable<Host> rows = searching ? matches : matches.Where(h=>h.LastConnectedAt is not null).OrderByDescending(h=>h.LastConnectedAt);
+            var visible = rows.ToArray(); for(var i=0;i<visible.Length;i++) recent.Children.Add(HostRow(visible[i],false,i==visible.Length-1));
+            if(recent.Children.Count==0) recent.Children.Add(new Border { Padding = new Thickness(16), Child = Text(L(searching?"NoResults":"NoHistory"),14,Muted) });
+            if(favorites.Children.Count==0) favorites.Children.Add(Text(L("NoFavorites"),14,Muted));
         }
         Filter("");
-        return Page(Stack(heading,SearchBar(Filter),Card(Stack(Section("Favorites"),favorites)),Card(Stack(recentTitle,recent))));
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 12 };
+        header.Children.Add(brand);
+        var search = SearchField(L("Search"), Filter); Grid.SetColumn(search,1); header.Children.Add(search);
+        var newButton = IconTextButton(AppIcons.Plus,L("New"),()=>{editing=null;vm.Navigate("Form");},true); newButton.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(newButton,2); header.Children.Add(newButton);
+        return Page(Stack(header, favoritesSection, recentSection));
     }
-    Control Section(string key) { var p = new DockPanel(); var all = Button(L("SeeAll"),()=>vm.Navigate("Hosts")); DockPanel.SetDock(all,Dock.Right); p.Children.Add(all); p.Children.Add(Text(L(key),18)); return p; }
+    Control Section(string key) { var p = new DockPanel(); var all = Button(L("SeeAll"),()=>vm.Navigate("Hosts")); DockPanel.SetDock(all,Dock.Right); p.Children.Add(all); p.Children.Add(Text(L(key),17)); return p; }
     Control HostCard(Host h)
     {
-        var p = new StackPanel { Spacing = 10 };
-        var top = new DockPanel(); var star = AsyncButton("★",async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));}); star.Foreground = Brush("#FFBF3F"); DockPanel.SetDock(star,Dock.Right); top.Children.Add(star); top.Children.Add(Text("▤   " + h.Name,16)); p.Children.Add(top); p.Children.Add(Text(h.Address,14,Muted)); p.Children.Add(Button(L("Connect"),()=>RequestConnect(h))); return Card(p,14);
+        var p = new StackPanel { Spacing = 6 };
+        var top = new DockPanel(); var star = AsyncIconButton(AppIcons.Star,async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));},"#FFBF3F"); star.Width = 28; star.Height = 28; DockPanel.SetDock(star,Dock.Right); top.Children.Add(star);
+        var hostTitle = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 }; hostTitle.Children.Add(AppIcons.Make(AppIcons.Host,18,Foreground)); hostTitle.Children.Add(Text(h.Name,14)); top.Children.Add(hostTitle); p.Children.Add(top);
+        var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        bottom.Children.Add(Text(h.Address,12,Muted));
+        var connect = Button(L("Connect"),()=>RequestConnect(h),true); connect.Height = 36; connect.MinHeight = 36; Grid.SetColumn(connect,1); bottom.Children.Add(connect);
+        p.Children.Add(bottom);
+        return new Border { MinHeight = 100, Padding = new Thickness(12), CornerRadius = new CornerRadius(UiTokens.ControlRadius), Background = Panel, BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(1), Child = p };
     }
-    Control HostRow(Host h,bool actions)
+    static bool IsInsideButton(Visual? source) { for(var node=source; node is not null; node=node.GetVisualParent()) if(node is Button) return true; return false; }
+    Control HostRow(Host h,bool actions,bool last=true)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
-        grid.Children.Add(Button("▤   " + h.Name + "     ·     " + h.Address + (actions ? "     ·     " + h.User + ":" + h.Port : h.LastConnectedAt is {} used?"     ·     "+used.LocalDateTime.ToString("g"):""),()=>RequestConnect(h)));
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 }; buttons.Children.Add(AsyncButton(h.Favorite ? "★" : "☆",async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));}));
-        if(actions) { var menu = new ContextMenu(); foreach(var key in new[]{"Connect","Edit","Duplicate","Delete"}) { var item = new MenuItem { Header = L(key) }; item.Click += async (_,_) => { if(key == "Connect") RequestConnect(h); if(key == "Edit") { editing=h; vm.Navigate("Form"); } if(key=="Duplicate") await RunAsync(()=>vm.DuplicateAsync(h)); if(key=="Delete") { var dialog = new Window { RequestedThemeVariant=RequestedThemeVariant,Title=L("Delete"), Width=390, Height=210, WindowStartupLocation=WindowStartupLocation.CenterOwner, CanResize=false }; var yes=Button(L("Delete"),()=>dialog.Close(true),true); var no=Button(L("Cancel"),()=>dialog.Close(false)); var question=Text(L("Confirm")+"\n"+h.Name);question.TextWrapping=TextWrapping.Wrap;dialog.Content = new Border { Padding=new Thickness(22), Child=Stack(question,yes,no) }; DecorateDialog(dialog);if(await dialog.ShowDialog<bool>(this)) await RunAsync(()=>vm.DeleteAsync(h)); } }; menu.Items.Add(item); } var more=Button("⋯",()=>{}); more.Click += (_,_)=>menu.Open(more); buttons.Children.Add(more); }
-        Grid.SetColumn(buttons,1); grid.Children.Add(buttons); return grid;
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 14, Height = 56 };
+        var icon = AppIcons.Make(AppIcons.Host,18,Brush(Palette.IconInk)); Grid.SetColumn(icon,0); grid.Children.Add(icon);
+        var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
+        var name = Text(h.Name,14); name.FontWeight = FontWeight.SemiBold; info.Children.Add(name);
+        var detail = h.Address + (actions ? "" : h.LastConnectedAt is {} used ? "  ·  " + used.LocalDateTime.ToString("g") : "");
+        info.Children.Add(Text(detail,12,Muted)); Grid.SetColumn(info,1); grid.Children.Add(info);
+        var meta = Text($"{h.User}:{h.Port}",12,Muted); meta.MaxWidth = 130; Grid.SetColumn(meta,2); grid.Children.Add(meta);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        buttons.Children.Add(AsyncIconButton(h.Favorite ? AppIcons.Star : AppIcons.StarOutline,async()=>{await RunAsync(()=>vm.ToggleFavoriteAsync(h));},"#FFBF3F"));
+        if(actions) { var menu = new ContextMenu(); foreach(var key in new[]{"Connect","Edit","Duplicate","Delete"}) { var item = new MenuItem { Header = L(key) }; item.Click += async (_,_) => { if(key == "Connect") RequestConnect(h); if(key == "Edit") { editing=h; vm.Navigate("Form"); } if(key=="Duplicate") await RunAsync(()=>vm.DuplicateAsync(h)); if(key=="Delete") { var dialog = new Window { RequestedThemeVariant=RequestedThemeVariant,Title=L("Delete"), Width=390, Height=210, WindowStartupLocation=WindowStartupLocation.CenterOwner, CanResize=false }; var yes=Button(L("Delete"),()=>dialog.Close(true),true); var no=Button(L("Cancel"),()=>dialog.Close(false)); var question=Text(L("Confirm")+"\n"+h.Name);question.TextWrapping=TextWrapping.Wrap;dialog.Content = new Border { Padding=new Thickness(22), Child=Stack(question,yes,no) }; DecorateDialog(dialog);if(await dialog.ShowDialog<bool>(this)) await RunAsync(()=>vm.DeleteAsync(h)); } }; menu.Items.Add(item); } var more=IconButton(AppIcons.More,L("More"),()=>{},null); more.Click += (_,_)=>menu.Open(more); buttons.Children.Add(more); }
+        Grid.SetColumn(buttons,3); grid.Children.Add(buttons);
+        var row = new Border { Height = 56, BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(0,0,0,last?0:1), Padding = new Thickness(16,0), Child = grid };
+        row.PointerPressed += (_, e) => { if (!IsPrimaryPress(e,row) || IsInsideButton(e.Source as Visual)) return; e.Handled = true; RequestConnect(h); };
+        return row;
     }
     Control Hosts()
     {
-        var rows = new StackPanel { Spacing=8 }; bool ascending=true; string query="";
-        void Filter() { rows.Children.Clear(); var hosts=vm.Search(query); hosts=ascending ? hosts.OrderBy(h=>h.Name) : hosts.OrderByDescending(h=>h.Name); foreach(var h in hosts) rows.Children.Add(HostRow(h,true)); if(!rows.Children.Any()) rows.Children.Add(Text(L("Empty"),16,Muted)); }
-        Filter(); return Page(Stack(Button("←  " + L("Home"),()=>vm.Navigate("Home")),Text(L("Hosts"),28),SearchBar(q=>{query=q;Filter();}),HostTransferButtons(),Button(L("Sort"),()=>{ascending=!ascending;Filter();}),AsyncButton(L("Reload"),async()=>{await RunAsync(vm.LoadAsync,"LoadError");}),rows));
+        var rows = new StackPanel { Spacing = 0 }; bool ascending = true; string query = "";
+        var list = new Border { Background = Panel, BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(UiTokens.PanelRadius), ClipToBounds = true, Child = rows };
+        void Filter() { rows.Children.Clear(); var hosts=vm.Search(query); hosts=ascending ? hosts.OrderBy(h=>h.Name) : hosts.OrderByDescending(h=>h.Name); var visible=hosts.ToArray(); for(var i=0;i<visible.Length;i++) rows.Children.Add(HostRow(visible[i],true,i==visible.Length-1)); if(visible.Length==0) rows.Children.Add(new Border { Padding = new Thickness(16), Child = Text(L("Empty"),14,Muted) }); }
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var titleLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        var back = IconButton(AppIcons.Back, L("Home"), () => vm.Navigate("Home")); back.Width = 32; back.Height = 32; titleLine.Children.Add(back);
+        var pageTitle = Text(L("Hosts"),28); pageTitle.FontWeight = FontWeight.SemiBold; titleLine.Children.Add(pageTitle);
+        var titleBlock = new StackPanel { Spacing = 2 }; titleBlock.Children.Add(titleLine);
+        titleBlock.Children.Add(Text(string.Format(L("HostsSubtitle"), vm.Hosts.Count),12,Muted)); header.Children.Add(titleBlock);
+        var newButton = IconTextButton(AppIcons.Plus,L("New"),()=>{editing=null;vm.Navigate("Form");},true); Grid.SetColumn(newButton,1); header.Children.Add(newButton);
+        var toolbar = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
+        toolbar.Children.Add(SearchField(L("SearchHost"), q=>{query=q;Filter();}));
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        actions.Children.Add(Button(L("Sort"),()=>{ascending=!ascending;Filter();}));
+        actions.Children.Add(Button(L("ImportHosts"),()=>_=ImportHostsAsync()));
+        actions.Children.Add(Button(L("ExportHosts"),()=>_=ExportHostsAsync()));
+        actions.Children.Add(IconTextButton(AppIcons.Reconnect,L("Reload"),async()=>{await RunAsync(vm.LoadAsync,"LoadError");}));
+        Grid.SetColumn(actions,1); toolbar.Children.Add(actions);
+        Filter();
+        return Page(Stack(header, toolbar, list));
     }
     Control Form()
     {

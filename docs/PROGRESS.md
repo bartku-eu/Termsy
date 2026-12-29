@@ -1,10 +1,34 @@
 # Postęp
 
-## Funkcje Beta i poprawki Windows · Beta Build 261225002
+## Poprawka nazwy produktu · Beta Build 261229016
+
+Na ekranie Start przywrócono poprawną nazwę „Termsy” (wcześniej błędnie „Terms y”). Dodano test `HomeBrandUsesCorrectProductName`, zaktualizowano zrzuty i porównanie zakładek. Weryfikacja: build Release 261229016 bez ostrzeżeń i błędów; 79/80 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows).
+
+## Standard zakładek 180 × 36 · Beta Build 261229015
+
+Zakładki Termsy mają teraz stałą szerokość **180 DIP** i wysokość **36 DIP** — wspólny standard dla Termsy, Courier i Noteix (wdrożenie w Courier i Noteix do wykonania na podstawie przekazanego promptu). Przy nadmiarze kart na końcu paska pojawiają się przyciski strzałek w lewo/prawo; aktywna karta jest automatycznie przewijana do widoku, działają też rolka myszy i gest poziomy. Gdy wszystkie karty się mieszczą, strzałki pozostają ukryte i nieaktywne. Dodano testy `SingleTabHidesScrollArrows` i `OverflowingTabsShowArrowsAndScrollBothWays` oraz zrzut `tabs-overflow-dark.png`.
+
+Weryfikacja automatyczna: build Release 261229015 bez ostrzeżeń i błędów; 78/79 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
+## Styl Noteix · Beta Build 261229012
+
+Przebudowano warstwę wizualną bez zmiany funkcjonalności: płaska belka 40 DIP bez Mica/Acrylic/Glass, ostre narożniki okna, 1 DIP linii oddzielającej i spójne kolory motywu. Karty mają stałą szerokość 200 DIP, 3 DIP akcentu pod aktywną kartą, przezroczyste nieaktywne tła i minimalistyczny przycisk zamknięcia. Dodano `AppIcons` z wektorowymi ikonami Path i zastąpiono nimi znaki Unicode w belce, kartach, hoście, terminalu i wyszukiwaniu. Ikona aplikacji pozostała bez zmian. Zaktualizowano motywy System/Light/Dark/Midnight/Forest/Rose oraz wszystkie zrzuty ekranu.
+
+Dodatkowo uproszczono układ dashboardu i listy hostów: usunięto panele w panelach, wszystkie wiersze hostów mają stałą wysokość i pełną szerokość, ulubione są równymi kafelkami, a wyszukiwanie i akcje mieszczą się w jednym poziomym pasku. Zaktualizowano zrzuty ekranu.
+
+Wprowadzono „kwadratowanie” UI (4 DIP dla paneli, pól i przycisków secondary; 0 DIP dla okna i kart) oraz przyciski główne jako ikona + tekst bez tła i ramki. Ujednolicono palety System/Light/Dark/Midnight/Forest/Rose, zmniejszając kontrast między powierzchniami, panelami, polami i paskami.
+
+Ekran Start zmieniono na wariant B: małe logo i nazwa po lewej, wyszukiwarka pośrodku, „Nowe połączenie” po prawej jako bezramkowy akcent. W kafelkach ulubionych „Połącz” jest na dole po prawej, a panel ma 100 DIP wysokości bez zbędnego pustego miejsca.
+
+Belkę główną zmniejszono do 36 DIP i dopasowano zakładki oraz przyciski. Siatkę ulubionych ustawiono na minimum 300 DIP i odstęp 12 DIP, kartę hosta na MinHeight 100 DIP, a standardowy padding kart na 16 DIP. `build-state.json` i alokator Build ID używają camelCase (`schema`, `date`, `lastSequence`, `lastBuildId`) z zachowaniem bieżących wartości. Zaktualizowano `Project.md`, testy i zrzuty.
+
+Weryfikacja automatyczna: build Release bez ostrzeżeń i błędów; 75/76 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
+## Funkcje Beta i poprawki Windows · Beta Build 261229012
 
 Dodano menedżer zaufanych kluczy w Ustawieniach, import/eksport hostów JSON bez sekretów, przywracanie sesji/kart po restarcie bez auto-połączenia, wyszukiwanie w terminalu oraz kopiowanie/eksport scrollbacku. Dodano obsługę dotyku i rysika (przesuwanie okna, karty, terminal, przewijanie) z myślą o Surface Go 2. CI ograniczono do Windows i włączono loopbackowy fixture SSH. Linux i jego testy są odłożone poza wersję 1.0.
 
-Wprowadzono nowy standard Build ID (`YYMMDDNNN`) z `build-state.json` i `tools/allocate_build_id.py`; bieżący build to `Beta Build 261225002`. Zrezygnowano z folderu `Releases/` na rzecz `artifacts/`; przygotowano lokalny artefakt `artifacts/Termsy-Beta-261225002/` (EXE i biblioteki w root, `START.txt`, `README-TEST.txt`, `THIRD-PARTY-NOTICES.txt`). Weryfikacja automatyczna: build Release bez ostrzeżeń i błędów; 75/76 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja sprzętowa Surface Go 2 i pełny test Windows pozostają do wykonania przez użytkownika.
+Wprowadzono nowy standard Build ID (`YYMMDDNNN`) z `build-state.json` i `tools/allocate_build_id.py`; bieżący build to `Beta Build 261229012`. Zrezygnowano z folderu `Releases/` na rzecz `artifacts/`; przygotowano lokalny artefakt `artifacts/Termsy-Beta-261229012/` (EXE i biblioteki w root, `START.txt`, `README-TEST.txt`, `THIRD-PARTY-NOTICES.txt`). Weryfikacja automatyczna: build Release bez ostrzeżeń i błędów; 75/76 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja sprzętowa Surface Go 2 i pełny test Windows pozostają do wykonania przez użytkownika.
 
 ## Paczka Beta i migracja struktury · 0.3.0-beta.1
 

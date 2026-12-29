@@ -21,7 +21,7 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
     readonly TextBlock status=new(){VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,Foreground=Brushes.White};
     readonly Button stop=new(){MinHeight=28},retry=new(){MinHeight=28};readonly ScrollBar scroll=new(){Orientation=Orientation.Vertical,Width=10,Opacity=0};
     readonly DispatcherTimer scrollIdle=new(){Interval=TimeSpan.FromMilliseconds(750)};
-    readonly TextBox searchBox=new(){Watermark="Search terminal...",MinHeight=32,Width=260,VerticalContentAlignment=VerticalAlignment.Center};
+    readonly TextBox searchBox=new(){Watermark="Search terminal...",MinHeight=32,Width=260,VerticalContentAlignment=VerticalAlignment.Center,CornerRadius=new Avalonia.CornerRadius(UiTokens.ControlRadius)};
     readonly TextBlock searchCount=new(){VerticalAlignment=VerticalAlignment.Center,MinWidth=54,FontSize=12};
     readonly Border searchBar; List<TerminalMatch> matches=[]; int matchIndex=-1;
     CancellationTokenSource? attempt;ISshSession? session;Task running=Task.CompletedTask;bool disposed,updatingScroll;TerminalSize size=new(80,24);
@@ -38,7 +38,7 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
         StyleAction(stop,"M 8,1 L 8,8 M 4,3 A 6,6 0 1 0 12,3");StyleAction(retry,"M 13,5 A 6,6 0 1 0 14,11 M 13,1 L 13,5 L 9,5");
         var toolbar=new DockPanel{Margin=new Avalonia.Thickness(14,5),LastChildFill=true};
         var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};actions.Children.Add(stop);actions.Children.Add(retry);
-        var more=new Button{Content="⋯",MinHeight=28,Padding=new Avalonia.Thickness(8,4),Background=Brushes.Transparent,BorderThickness=new Avalonia.Thickness(0),Foreground=accent};ToolTip.SetTip(more,localize("More"));
+        var more=new Button{Content=AppIcons.Make(AppIcons.More,16,accent),MinHeight=28,Padding=new Avalonia.Thickness(8,4),Background=Brushes.Transparent,BorderThickness=new Avalonia.Thickness(0),Foreground=accent};ToolTip.SetTip(more,localize("More"));
         var menu=new ContextMenu();
         var searchItem=new MenuItem{Header=localize("SearchTerminal")};searchItem.Click+=(_,_)=>ToggleSearch();menu.Items.Add(searchItem);
         var copyItem=new MenuItem{Header=localize("CopyAll")};copyItem.Click+=(_,_)=>_=CopyAllAsync();menu.Items.Add(copyItem);
@@ -46,9 +46,9 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
         var exportItem=new MenuItem{Header=localize("ExportScrollback")};exportItem.Click+=(_,_)=>_=ExportScrollbackAsync();menu.Items.Add(exportItem);
         more.Click+=(_,_)=>menu.Open(more);actions.Children.Add(more);SetDock(actions,Dock.Right);toolbar.Children.Add(actions);toolbar.Children.Add(status);SetDock(toolbar,Dock.Top);Children.Add(toolbar);
         var searchButtons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};
-        var prev=new Button{Content="▲",MinHeight=28,Padding=new Avalonia.Thickness(8,2)};prev.Click+=(_,_)=>MoveMatch(-1);
-        var next=new Button{Content="▼",MinHeight=28,Padding=new Avalonia.Thickness(8,2)};next.Click+=(_,_)=>MoveMatch(1);
-        var close=new Button{Content="×",MinHeight=28,Padding=new Avalonia.Thickness(8,2)};close.Click+=(_,_)=>ToggleSearch();
+        var prev=new Button{Content=AppIcons.Make(AppIcons.ChevronUp,14,accent),MinHeight=28,Padding=new Avalonia.Thickness(8,2)};prev.Click+=(_,_)=>MoveMatch(-1);
+        var next=new Button{Content=AppIcons.Make(AppIcons.ChevronDown,14,accent),MinHeight=28,Padding=new Avalonia.Thickness(8,2)};next.Click+=(_,_)=>MoveMatch(1);
+        var close=new Button{Content=AppIcons.Make(AppIcons.Close,14,accent),MinHeight=28,Padding=new Avalonia.Thickness(8,2)};close.Click+=(_,_)=>ToggleSearch();
         searchButtons.Children.Add(prev);searchButtons.Children.Add(next);searchButtons.Children.Add(close);
         searchBar=new Border{Child=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6,Children={searchBox,searchCount,searchButtons}},Padding=new Avalonia.Thickness(14,6),IsVisible=false};
         SetDock(searchBar,Dock.Top);Children.Add(searchBar);
@@ -81,7 +81,7 @@ public sealed class TerminalPane : DockPanel, IAsyncDisposable
             var icon=new Avalonia.Controls.Shapes.Path{Data=Geometry.Parse(geometry),Stroke=accent,StrokeThickness=1.6,Width=16,Height=16,VerticalAlignment=VerticalAlignment.Center,Effect=new DropShadowEffect{Color=Color.Parse("#8860DB"),BlurRadius=3,Opacity=.2,OffsetY=1}};
             var label=new ContentPresenter{Content=owner.Content,Foreground=accent,VerticalContentAlignment=VerticalAlignment.Center};
             var row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=7,VerticalAlignment=VerticalAlignment.Center};row.Children.Add(icon);row.Children.Add(label);
-            var surface=new Border{CornerRadius=new Avalonia.CornerRadius(7),Padding=owner.Padding,Background=Brushes.Transparent,Child=row};
+            var surface=new Border{CornerRadius=new Avalonia.CornerRadius(UiTokens.ControlRadius),Padding=owner.Padding,Background=Brushes.Transparent,Child=row};
             void Update(){label.Content=owner.Content;surface.Background=owner.IsEnabled?(owner.IsPressed?pressed:owner.IsPointerOver?hover:Brushes.Transparent):Brushes.Transparent;surface.Opacity=owner.IsEnabled?1:.4;}
             owner.PropertyChanged+=(_,e)=>{if(e.Property==Button.ContentProperty||e.Property==Button.IsPressedProperty||e.Property==IsPointerOverProperty||e.Property==IsEnabledProperty)Update();};Update();return surface;
         });

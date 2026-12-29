@@ -1,14 +1,40 @@
 # Changelog
 
-## Beta · Build 261225002 — Windows
+## Beta · Build 261229016 — Windows
 
+- Poprawiono nazwę produktu na ekranie Start: „Terms y” → „Termsy”; dodano test regresyjny `HomeBrandUsesCorrectProductName`.
+- Build ID `261229016` i lokalny artefakt `artifacts/Termsy-Beta-261229016/`.
+
+## Beta · Build 261229015 — Windows
+
+- Standard zakładek ujednolicony do **180 × 36 DIP** (wcześniej 200 × 36 DIP w Termsy); zaktualizowano testy i zrzuty ekranu.
+- Przy nadmiarze kart na końcu paska pojawiają się strzałki przewijania w lewo/prawo; aktywna karta jest automatycznie przybliżana, obsługa rolki myszy i gestu poziomego. Bez nadmiaru strzałki są ukryte.
+- Nowy zrzut `docs/screenshots/tabs-overflow-dark.png`; zaktualizowano porównanie w `docs/reference/tabs-comparison.png`.
+- Build ID `261229015` i lokalny artefakt `artifacts/Termsy-Beta-261229015/` (bez folderu `Releases/`).
+
+## Beta · Build 261229012 — Windows
+
+- Belka główna zmniejszona do 36 DIP; dopasowane zakładki i przyciski ikon. Kwadratowe promienie: okno 0, karty 4, zakładki 0 DIP.
+- Siatka ulubionych: minimalna szerokość karty 300 DIP, odstęp 12 DIP; karta hosta MinHeight 100 DIP; standardowy padding kart 16 DIP.
+- `build-state.json` ujednolicone do camelCase (`schema`, `date`, `lastSequence`, `lastBuildId`) z zachowaniem wartości.
+- Ekran Start w wariancie B: małe logo i nazwa po lewej, wyszukiwarka pośrodku, „Nowe połączenie” po prawej jako ikona + tekst bez ramki i tła.
+- Kafelki ulubionych: „Połącz” na dole po prawej, panel skrócony do 100 DIP bez pustego miejsca; usunięto separator przed „Ostatnio używane”.
+- „Kwadratowanie” interfejsu: panele, listy, pola i przyciski secondary mają 4 DIP promienia; okno i karty 0 DIP.
+- Przyciski główne są bez tła i ramki: ikona + tekst w kolorze akcentu; stany hover/pressed/focus zachowują czytelność.
+- Ujednolicona, mniej kontrastowa paleta we wszystkich motywach: bliższe powierzchnie, tła pól, pasków i paneli, delikatniejsze linie i hover.
+- Nowy układ listy hostów: jeden płaski obszar zamiast paneli w panelach, pełnej szerokości wiersze o stałej wysokości, wspólny komponent dla dashboardu i „Wszystkich hostów”.
+- Równe kafelki ulubionych, jeden poziomy pasek wyszukiwania i akcji, responsywne kolumny wierszy hosta.
+- Płaska belka 40 DIP z logo i kartami w jednej linii, bez Mica/Acrylic/Glass, ostre narożniki.
+- Nowy płaski styl okna: belka 40 DIP bez Mica/Acrylic/Glass, ostre narożniki, 1 DIP linii oddzielającej, spójne kolory motywu.
+- Nowe karty w stylu Noteix: stała szerokość 200 DIP, 3 DIP akcentu pod aktywną kartą, przezroczyste nieaktywne karty, wektorowe ikony i minimalny przycisk zamknięcia.
+- Nowy zestaw wektorowych ikon UI (Path, zaokrąglone końce) w belce, kartach, hostach, terminalu i wyszukiwaniu; ikona aplikacji bez zmian.
 - Menedżer zaufanych kluczy hostów w Ustawieniach (lista, fingerprinty, usuwanie zaufania).
 - Import i eksport hostów w formacie JSON bez sekretów i historii.
 - Przywracanie kart i hostów po restarcie bez automatycznego łączenia.
 - Wyszukiwanie w terminalu (`Ctrl+F`) oraz kopiowanie całego bufora i eksport scrollbacku.
 - Obsługa dotyku i rysika na Surface Go 2: przesuwanie okna, karty, terminal i przewijanie.
 - CI wyłącznie Windows z loopbackowym fixture SSH; usunięto plan i buildy Linux z zakresu 1.0.
-- Build ID `261225002` i lokalny artefakt `artifacts/Termsy-Beta-261225002/` (bez folderu `Releases/`).
+- Build ID `261229012` i lokalny artefakt `artifacts/Termsy-Beta-261229012/` (bez folderu `Releases/`).
 
 ## 0.3.0-beta.1 · Beta
 

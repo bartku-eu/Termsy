@@ -5,7 +5,7 @@ Aktualizacja 2026-12-25: projekt korzysta z nowego standardu Build ID.
 ## Build ID
 
 - Format: `YYMMDDNNN` — data lokalna + sekwencja dobowa.
-- Bieżący build: `Beta Build 261225002`.
+- Bieżący build: `Beta Build 261229016`.
 - `tools/allocate_build_id.py` rezerwuje kolejny ID i zapisuje `build-state.json` przed kompilacją.
 - Przykład: `python tools/allocate_build_id.py`, potem `dotnet build -c Release -p:BuildId=<ID>`.
 - `build-state.json` jest śledzony w Git i nie może być resetowany ręcznie.
@@ -13,7 +13,7 @@ Aktualizacja 2026-12-25: projekt korzysta z nowego standardu Build ID.
 
 ## Aktualny artefakt
 
-- Folder: `artifacts/Termsy-Beta-261225002/`
+- Folder: `artifacts/Termsy-Beta-261229016/`
 - Platforma: Windows 11 x64 (desktop + Surface Go 2, skalowanie 150%)
 - Tryb: framework-dependent
 - Wymagany runtime: Microsoft.NETCore.App `10.0.0` lub zgodna nowsza poprawka `10.0.x` x64
@@ -21,7 +21,7 @@ Aktualizacja 2026-12-25: projekt korzysta z nowego standardu Build ID.
 
 Uruchamiaj `Termsy.Desktop.exe` z tego folderu, razem z bibliotekami. Nie przenoś samego EXE.
 
-Odtworzenie: `dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained false -o artifacts/Termsy-Beta-261225002`, następnie dodanie plików informacyjnych.
+Odtworzenie: `dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained false -p:BuildId=261229016 -o artifacts/Termsy-Beta-261229016`, następnie dodanie plików informacyjnych.
 
 ## Zasady
 

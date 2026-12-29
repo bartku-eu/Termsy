@@ -5,8 +5,8 @@ namespace Termsy.Desktop;
 /// <summary>Equal-width cards with a real gutter, wrapping as the viewport narrows.</summary>
 public sealed class AdaptiveHostPanel : Panel
 {
-    public const double Gap = 14;
-    public const double MinimumCardWidth = 240;
+    public const double Gap = 12;
+    public const double MinimumCardWidth = 300;
     int Columns(double width) => double.IsFinite(width) ? Math.Max(1, Math.Min(Children.Count, (int)((width + Gap) / (MinimumCardWidth + Gap)))) : Math.Max(1, Children.Count);
     protected override Size MeasureOverride(Size availableSize)
     {

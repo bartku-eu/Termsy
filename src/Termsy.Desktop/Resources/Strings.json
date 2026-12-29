@@ -19,6 +19,14 @@
     "Nowa karta",
     "New tab"
   ],
+  "ScrollTabsLeft": [
+    "Przewiń karty w lewo",
+    "Scroll tabs left"
+  ],
+  "ScrollTabsRight": [
+    "Przewiń karty w prawo",
+    "Scroll tabs right"
+  ],
   "Home": [
     "Start",
     "Home"
@@ -522,5 +530,13 @@
   "More": [
     "Więcej",
     "More"
+  ],
+  "SearchHost": [
+    "Szukaj hosta, adresu lub użytkownika…",
+    "Search hosts, addresses or users…"
+  ],
+  "HostsSubtitle": [
+    "{0} hostów · połączenia SSH",
+    "{0} hosts · SSH connections"
   ]
 }

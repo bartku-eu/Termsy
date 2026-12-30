@@ -42,6 +42,17 @@ Screenshots are headless renders (`Avalonia.Headless` + Skia) with fictitious de
 
 Regenerate: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 
+## Releases
+
+**RC Build 261230009 — Windows 11 x64** is available on the [Releases page](https://github.com/bartku-eu/Termsy/releases/tag/rc-261230009) as two portable ZIP packages:
+
+| Package | Contents | Requires |
+| --- | --- | --- |
+| [`Termsy-RC-261230009-windows-x64-framework-dependent.zip`](https://github.com/bartku-eu/Termsy/releases/download/rc-261230009/Termsy-RC-261230009-windows-x64-framework-dependent.zip) | Termsy executable and libraries | .NET Runtime 10 x64 |
+| [`Termsy-RC-261230009-windows-x64-self-contained.zip`](https://github.com/bartku-eu/Termsy/releases/download/rc-261230009/Termsy-RC-261230009-windows-x64-self-contained.zip) | Termsy with bundled .NET 10 runtime | Windows 11 x64 only |
+
+RC is a release candidate, not final RTM; packages are unsigned and have no installer.
+
 ## Features
 
 - **Hosts:** a new connection saves the host locally; the `⋯` menu supports edit, duplicate and confirmed delete; a star marks favourites; offline search and sort by name.
@@ -75,7 +86,7 @@ dotnet run --project src/Termsy.Desktop
 
 Run the built executable from `src/Termsy.Desktop/bin/Release/net10.0/` (`Termsy.Desktop.exe`). Every build gets a new Build ID from `tools/allocate_build_id.py`. Tests use only a local loopback SSH fixture.
 
-The RC package is built locally under `artifacts/Termsy-RC-261230009/` in two Windows x64 variants: `framework-dependent/` (requires .NET Runtime 10 x64) and `self-contained/` (bundled runtime). It is a local candidate, not a GitHub Release.
+The RC Build 261230009 packages are published in GitHub Releases as the two Windows x64 ZIPs listed above; local build outputs remain under `artifacts/Termsy-RC-261230009/` and are ignored by Git.
 
 ## Limitations
 

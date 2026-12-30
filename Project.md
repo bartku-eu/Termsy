@@ -72,7 +72,7 @@
 - większe okno i kontrolki niż baseline Design.md (terminal wymaga większej powierzchni),
 - dodatkowe motywy Midnight/Forest/Rose,
 - brak realnej weryfikacji Linux (Linux odłożony po 1.0),
-- lokalny pakiet RC Windows x64 w folderze `artifacts/Termsy-RC-<BuildID>/` z wariantami `framework-dependent/` i `self-contained/`, bez ZIP i bez `App/`; folder `Releases/` nie jest używany.
+- lokalny pakiet RC Windows x64 w folderze `artifacts/Termsy-RC-<BuildID>/` z wariantami `framework-dependent/` i `self-contained/`, opublikowany jako GitHub Release `rc-261230009` z dwoma archiwami ZIP; folder `Releases/` nie jest używany.
 
 ## 7. Etapy
 

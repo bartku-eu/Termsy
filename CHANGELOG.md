@@ -3,7 +3,7 @@
 ## RC · Build 261230009 — Windows
 
 - Przebudowano panel „O aplikacji” według Design.md §5.7: dwuczęściowa karta 4 DIP z separatorem 1 DIP — po lewej logo, nazwa, opis, osobne pola Wersja (`RC`) i Build (`261230009`) czytane z metadanych; po prawej Twórca BARTKU.EU, klikalne linki Strona i GitHub z ikonami, tooltipem i nazwą dostępności, nieaktywne sloty Facebook/X z „wkrótce”/„Coming soon” oraz copyright. Poniżej przyciszone informacje System/.NET. Panel układa się pionowo poniżej 560 DIP. Dodano testy i zaktualizowano zrzut `settings-dark.png`.
-- Build ID `261230009` i lokalny pakiet `artifacts/Termsy-RC-261230009/`.
+- Build ID `261230009` i lokalny pakiet `artifacts/Termsy-RC-261230009/`; opublikowany GitHub Release `rc-261230009` z paczkami ZIP `framework-dependent` i `self-contained` dla Windows x64.
 
 ## RC · Build 261230007 — Windows
 

@@ -6,6 +6,8 @@ Zastąpiono kartę About w Ustawieniach dwuczęściowym panelem z separatorem 1 
 
 Weryfikacja automatyczna: build Release 261230009 bez ostrzeżeń i błędów; 91/92 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
 
+RC Build 261230009 opublikowano w GitHub Releases (`rc-261230009`) jako dwa przenośne ZIP-y Windows x64: `Termsy-RC-261230009-windows-x64-framework-dependent.zip` (wymaga .NET Runtime 10 x64) i `Termsy-RC-261230009-windows-x64-self-contained.zip` (z dołączonym runtime). Repozytorium udostępniono publicznie decyzją właściciela.
+
 ## Sekcja O aplikacji · RC Build 261230007
 
 Zaktualizowano sekcję „O aplikacji” w Ustawieniach: `Developer: BARTKU.EU`, `Strona internetowa: bartku.eu` oraz `GitHub: github.bartku.eu` jako klikalne odnośniki otwierane w systemowej przeglądarce. Nie dodano innych social mediów, ponieważ wcześniej ich nie było. Zaktualizowano stopkę README (EN/PL), test `AboutSectionShowsBarkuDeveloperDetails` i zrzut `settings-dark.png`.

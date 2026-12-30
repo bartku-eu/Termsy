@@ -13,7 +13,11 @@ Aktualizacja 2026-12-30: bieżący kandydat RC korzysta ze standardu Build ID i 
 
 ## Aktualny pakiet RC
 
-- Folder: `artifacts/Termsy-RC-261230009/`
+- Lokalny folder: `artifacts/Termsy-RC-261230009/`
+- GitHub Release: `rc-261230009` — https://github.com/bartku-eu/Termsy/releases/tag/rc-261230009
+- Archiwa ZIP w wydaniu:
+  - `Termsy-RC-261230009-windows-x64-framework-dependent.zip` — wariant framework-dependent,
+  - `Termsy-RC-261230009-windows-x64-self-contained.zip` — wariant self-contained.
 - Platforma: Windows 11 x64 (desktop + Surface Go 2, skalowanie 150%)
 - Warianty:
   - `framework-dependent/` — wymaga Microsoft.NETCore.App `10.0.0` lub zgodnej nowszej poprawki `10.0.x` x64,
@@ -33,7 +37,7 @@ dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained true -p
 
 - Projekt **nie używa folderu `Releases/`** — lokalne pakiety RC/testowe są w `artifacts/` (folder jest ignorowany przez Git).
 - Ordinary builds pozostają w `bin/` i `obj/`.
-- Brak ZIP, GitHub Release i automatycznych paczek bez zgody użytkownika.
+- Publikacja RC Build 261230009 (dwa ZIP-y) w GitHub Releases odbywa się na wyraźną zgodę właściciela; kolejne automatyczne publikacje wymagają osobnej zgody.
 - RC jest kandydatem testowym, nie finalnym RTM.
 - Wersja 1.0 jest Windows-only; Linux, testy Linux i buildy Linux są odłożone na po 1.0.
 - CI: wyłącznie Windows, z loopbackowym fixture SSH.

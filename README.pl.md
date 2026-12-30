@@ -42,6 +42,17 @@ Zrzuty wygenerowano w trybie headless (`Avalonia.Headless` + Skia) na fikcyjnych
 
 Regeneracja: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 
+## Wydania
+
+**RC Build 261230009 — Windows 11 x64** jest dostępny na [stronie wydań](https://github.com/bartku-eu/Termsy/releases/tag/rc-261230009) jako dwa przenośne pakiety ZIP:
+
+| Pakiet | Zawartość | Wymaga |
+| --- | --- | --- |
+| [`Termsy-RC-261230009-windows-x64-framework-dependent.zip`](https://github.com/bartku-eu/Termsy/releases/download/rc-261230009/Termsy-RC-261230009-windows-x64-framework-dependent.zip) | Plik Termsy i biblioteki | .NET Runtime 10 x64 |
+| [`Termsy-RC-261230009-windows-x64-self-contained.zip`](https://github.com/bartku-eu/Termsy/releases/download/rc-261230009/Termsy-RC-261230009-windows-x64-self-contained.zip) | Termsy z dołączonym runtime .NET 10 | Wyłącznie Windows 11 x64 |
+
+RC to kandydat do wydania, nie finalne RTM; pakiety nie są podpisane i nie zawierają instalatora.
+
 ## Funkcje
 
 - **Hosty:** nowe połączenie zapisuje host lokalnie; menu `⋯` umożliwia edycję, duplikowanie i usuwanie z potwierdzeniem; gwiazdka zapisuje ulubione; wyszukiwanie offline i sortowanie po nazwie.
@@ -75,7 +86,7 @@ dotnet run --project src/Termsy.Desktop
 
 Zbudowany plik uruchamiasz z `src/Termsy.Desktop/bin/Release/net10.0/` (`Termsy.Desktop.exe`). Każda kompilacja otrzymuje nowy Build ID z `tools/allocate_build_id.py`. Testy używają wyłącznie lokalnego fixture SSH na loopbacku.
 
-Pakiet RC jest budowany lokalnie w `artifacts/Termsy-RC-261230009/` w dwóch wariantach Windows x64: `framework-dependent/` (wymaga .NET Runtime 10 x64) oraz `self-contained/` (z dołączonym runtime). To lokalny kandydat, nie GitHub Release.
+Pakiety RC Build 261230009 są opublikowane w GitHub Releases jako dwa archiwa ZIP dla Windows x64 wymienione powyżej; lokalne artefakty pozostają w `artifacts/Termsy-RC-261230009/` i są ignorowane przez Git.
 
 ## Ograniczenia
 

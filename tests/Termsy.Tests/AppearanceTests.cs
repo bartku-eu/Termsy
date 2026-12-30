@@ -27,6 +27,23 @@ public class AppearanceTests
             Assert.DoesNotContain(w.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text?.StartsWith("Agent SSH:")==true);
         }finally{terminal.Dispose();w.Close();}
     }
+    [AvaloniaFact] public void SettingsExposeKeepTabsToggleAndSaveIt()
+    {
+        var vm=TestWorkspace.Create();var prefs=new CapturingPrefs();var w=new MainWindow(vm,prefs);w.Show();
+        try{
+            vm.Navigate("Settings");Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var keep=w.GetVisualDescendants().OfType<CheckBox>().Single(c=>c.Name=="KeepTabsSetting");
+            Assert.False(keep.IsChecked==true);Assert.Equal("Utrzymywanie kart",keep.Content?.ToString());
+            keep.IsChecked=true;
+            Assert.True(SpinWait.SpinUntil(()=>prefs.Saved?.KeepTabs==true,TimeSpan.FromSeconds(3)));
+        }finally{w.Close();}
+    }
+    [Fact] public void TitlebarAndTabColorsFollowCourierPalette()
+    {
+        var dark=ThemePalette.Resolve("Dark");var light=ThemePalette.Resolve("Light");
+        Assert.Equal("#162131",dark.TitleSurface);Assert.Equal("#101824",dark.Surface);
+        Assert.Equal("#EEF4FC",light.TitleSurface);Assert.Equal("#F5F9FF",light.Surface);
+    }
     [AvaloniaFact] public void CursorColorsShowLargeTerminalSamplesAndSaveSelection()
     {
         var vm=TestWorkspace.Create();var prefs=new CapturingPrefs();var w=new MainWindow(vm,prefs);w.Show();

@@ -48,6 +48,15 @@ public class PersistenceTests : IDisposable
         var store=new PreferencesStore(root);Assert.Equal(expected,store.Load());Assert.True(File.Exists(Path.Combine(root,"preferences.json.schema0.bak")));
         var changed=expected with {Theme="Light"};store.Save(changed);Assert.Equal(changed,new PreferencesStore(root).Load());
     }
+    [Fact] public void KeepTabsPreferenceRoundTripsAndDefaultsOffForOlderFiles()
+    {
+        Directory.CreateDirectory(root);var path=Path.Combine(root,"preferences.json");
+        File.WriteAllText(path,"{\"Schema\":1,\"Value\":{\"Theme\":\"Dark\",\"Language\":\"en\",\"Font\":\"Consolas\",\"FontSize\":16,\"Color\":\"#159AFF\"}}");
+        var store=new PreferencesStore(root);var loaded=store.Load();
+        Assert.False(loaded.KeepTabs);Assert.Equal("Dark",loaded.Theme);
+        store.Save(loaded with {KeepTabs=true});
+        Assert.True(new PreferencesStore(root).Load().KeepTabs);
+    }
     [Theory][InlineData("{bad")][InlineData("{\"Schema\":99,\"Value\":{}}")]
     public void UnreadablePreferencesAreNotSilentlyOverwritten(string original)
     {

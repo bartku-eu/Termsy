@@ -15,6 +15,7 @@ public partial class MainWindow
     {
         if (sessionStore is null || sessionReady) return;
         sessionReady = true;
+        if (!prefs.KeepTabs) return;
         SessionState? state = null;
         try { state = sessionStore.Load(); } catch (InvalidDataException) { }
         if (state is null) return;
@@ -37,7 +38,7 @@ public partial class MainWindow
 
     void ScheduleSessionSave()
     {
-        if (sessionStore is null || !sessionReady) return;
+        if (sessionStore is null || !sessionReady || !prefs.KeepTabs) return;
         sessionSaveTimer.Stop();
         sessionSaveTimer.Start();
     }
@@ -47,6 +48,11 @@ public partial class MainWindow
         if (sessionStore is null || !sessionReady) return;
         try
         {
+            if (!prefs.KeepTabs)
+            {
+                sessionStore.Save(new SessionState(1, new[] { new SessionTab("Home", null) }, 0));
+                return;
+            }
             var tabs = vm.Tabs.Select(t => t.View == "Terminal" && t.Host is { } host
                 ? new SessionTab("Terminal", host.Id)
                 : new SessionTab(t.View is "Home" or "Hosts" or "Settings" ? t.View : "Home", null)).ToArray();

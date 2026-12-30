@@ -31,6 +31,24 @@ public class InteractionTests
             }
         } finally {w.Close();}
     }
+    [AvaloniaFact] public void TabHoverUsesSurfaceWithoutCaptionButtonChrome()
+    {
+        var vm=TestWorkspace.Create();vm.Add();
+        var w=new MainWindow(vm,new Store());w.Show();
+        try {
+            Dispatcher.UIThread.RunJobs();
+            var caption=w.GetVisualDescendants().OfType<Button>().First(b=>b.Name=="TabCaption");
+            var surface=caption.GetVisualAncestors().OfType<TabSurface>().First();
+            var presenter=caption.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Single(p=>p.Name=="TabCaptionPresenter");
+            var point=caption.TranslatePoint(new Point(caption.Bounds.Width/2,caption.Bounds.Height/2),w)!.Value;
+            w.MouseMove(point);Dispatcher.UIThread.RunJobs();
+            Assert.True(surface.IsPointerOver);
+            var background=Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(presenter.Background);
+            Assert.Equal(0,background.Color.A);
+            w.MouseMove(new Point(600,300));Dispatcher.UIThread.RunJobs();
+            Assert.False(surface.IsPointerOver);
+        } finally {w.Close();}
+    }
     [AvaloniaFact] public void DraggingCaptionReordersTabsAndClickSelects()
     {
         var vm=TestWorkspace.Create();var first=vm.Active;vm.Add();var second=vm.Active;
@@ -89,6 +107,20 @@ public class InteractionTests
             }
             Dispatcher.UIThread.RunJobs();Assert.False(w.IsVisible);
         }finally{w.Close();}
+    }
+    [AvaloniaFact] public void ClosingOnlyNonStartTabLeavesStartAndClosingOnlyStartClosesWindow()
+    {
+        var vm=TestWorkspace.Create();vm.Navigate("Settings");
+        var w=new MainWindow(vm,new Store());w.Show();
+        try {
+            Dispatcher.UIThread.RunJobs();
+            var close=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="TabClose");
+            var point=close.TranslatePoint(new Point(close.Bounds.Width/2,close.Bounds.Height/2),w)!.Value;
+            w.MouseDown(point,MouseButton.Left);w.MouseUp(point,MouseButton.Left);Dispatcher.UIThread.RunJobs();
+            Assert.True(w.IsVisible);Assert.Single(vm.Tabs);Assert.Equal("Home",vm.Active.View);
+            w.KeyPressQwerty(PhysicalKey.W,RawInputModifiers.Control);Dispatcher.UIThread.RunJobs();
+            Assert.False(w.IsVisible);
+        } finally { if(w.IsVisible)w.Close(); }
     }
     [AvaloniaFact] public void WheelMovesPageInBothDirectionsAndShowsScrollbar()
     {

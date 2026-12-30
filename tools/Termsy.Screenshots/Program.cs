@@ -28,7 +28,7 @@ static class Program
         Prompt + "./deploy.sh --env staging\r\n" +
         "\u001b[38;2;152;195;121m✓\u001b[0m Build completed in 12.4s\r\n" +
         "\u001b[38;2;152;195;121m✓\u001b[0m Health check passed \u001b[38;2;98;100;120m(3/3 instances)\u001b[0m\r\n" +
-        "\u001b[38;2;229;192;123m→\u001b[0m Beta Build 261229016 is live\r\n" +
+        "\u001b[38;2;229;192;123m→\u001b[0m RC Build 261230006 is live\r\n" +
         Prompt + "docker compose ps\r\n" +
         "\u001b[38;2;98;100;120mNAME       IMAGE            STATUS\u001b[0m\r\n" +
         "web-01     termsy/web:0.3   \u001b[38;2;152;195;121mUp 2 hours (healthy)\u001b[0m\r\n" +
@@ -52,6 +52,7 @@ static class Program
         CaptureDashboard(output, "dashboard-dark.png", "Dark");
         CaptureDashboard(output, "dashboard-light.png", "Light");
         CaptureTabsOverflow(output);
+        CaptureTabHover(output);
         CaptureHosts(output);
         CaptureForm(output);
         CaptureSettings(output);
@@ -83,6 +84,21 @@ static class Program
         Save(window, Path.Combine(output, "tabs-overflow-dark.png"));
         Close(window);
         Console.WriteLine("tabs-overflow-dark.png");
+    }
+
+    static void CaptureTabHover(string output)
+    {
+        var fixture = CreateWorkspace();
+        fixture.Workspace.Add();
+        var window = CreateWindow(fixture, "Dark");
+        Show(window);
+        var caption = window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "TabCaption");
+        var point = caption.TranslatePoint(new Point(caption.Bounds.Width / 2, caption.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(point);
+        Pump();
+        Save(window, Path.Combine(output, "tabs-hover-dark.png"));
+        Close(window);
+        Console.WriteLine("tabs-hover-dark.png");
     }
 
     static void CaptureHosts(string output)

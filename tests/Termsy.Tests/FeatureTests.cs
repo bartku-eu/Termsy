@@ -49,12 +49,26 @@ public class FeatureTests : IDisposable
     {
         var vm = new Workspace(); await vm.SaveHostAsync(new Host("Lab", "localhost", "tester")); var host = vm.Hosts[0];
         var sessions = new MemorySession(new SessionState(1, new[] { new SessionTab("Terminal", host.Id) }, 0));
-        var connector = new CountingConnector(); var w = new MainWindow(vm, new MemoryPrefs(), connector, sessionStore: sessions);
+        var connector = new CountingConnector(); var w = new MainWindow(vm, new MemoryPrefs(true), connector, sessionStore: sessions);
         try { w.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); Assert.Single(vm.Tabs); Assert.Equal("Terminal", vm.Tabs[0].View); Assert.Equal(host.Id, vm.Tabs[0].Host!.Id); Assert.Equal(0, connector.Calls); }
         finally { w.Close(); }
     }
-    sealed class MemoryPrefs : IPreferencesStore { public Preferences Load() => new(); public void Save(Preferences p) { } }
-    sealed class MemorySession(SessionState state) : ISessionStore { public SessionState? Load() => state; public void Save(SessionState s) { } }
+    [AvaloniaFact] public async Task SessionIsIgnoredAndResetToHomeWhenKeepTabsIsOff()
+    {
+        var vm = new Workspace(); await vm.SaveHostAsync(new Host("Lab", "localhost", "tester")); var host = vm.Hosts[0];
+        var sessions = new MemorySession(new SessionState(1, new[] { new SessionTab("Terminal", host.Id), new SessionTab("Settings", null) }, 0));
+        var w = new MainWindow(vm, new MemoryPrefs(false), sessionStore: sessions);
+        try
+        {
+            w.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Single(vm.Tabs); Assert.Equal("Home", vm.Tabs[0].View);
+        }
+        finally { w.Close(); }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(sessions.Saved); Assert.Single(sessions.Saved!.Tabs); Assert.Equal("Home", sessions.Saved.Tabs[0].View);
+    }
+    sealed class MemoryPrefs(bool keepTabs = true) : IPreferencesStore { public Preferences Load() => new(KeepTabs: keepTabs); public void Save(Preferences p) { } }
+    sealed class MemorySession(SessionState state) : ISessionStore { public SessionState? Saved; public SessionState? Load() => state; public void Save(SessionState s) { Saved = s; } }
     sealed class CountingConnector : ISshConnector { public int Calls; public Task<ISshSession> ConnectAsync(Host h, string? secret, TerminalSize size, Func<HostKeyChallenge, CancellationToken, Task<bool>> approve, TimeSpan timeout, CancellationToken ct = default) { Calls++; throw new InvalidOperationException("No automatic connection."); } }
     [AvaloniaFact] public void TerminalSearchAndBufferExportUsePlainText()
     {

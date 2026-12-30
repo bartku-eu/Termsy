@@ -197,6 +197,7 @@ public partial class MainWindow : Window
             DockPanel.SetDock(close, Dock.Right); row.Children.Add(close);
             var icon = TabIcon(tab); icon.Margin = new Thickness(10,0,7,0); DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
             var caption = new Button { Name = "TabCaption", Tag = tab, Content = new TextBlock { Text = TabTitle(tab), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Foreground = active ? Brush(Palette.Text) : Brush(Palette.Muted), FontSize = 12, FontWeight = active ? FontWeight.SemiBold : FontWeight.Normal }, Padding = new Thickness(0,0,4,0), Height = UiTokens.TabHeight, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = active ? Brush(Palette.Text) : Brush(Palette.Muted) };
+            caption.Template = new FuncControlTemplate<Button>((owner, _) => new ContentPresenter { Name = "TabCaptionPresenter", Background = Brushes.Transparent, Content = owner.Content, Padding = owner.Padding, Foreground = owner.Foreground, HorizontalContentAlignment = owner.HorizontalContentAlignment, VerticalContentAlignment = owner.VerticalContentAlignment });
             row.Children.Add(caption);
             var surface = new TabSurface { Name = "TabSurface", IsActive = active, ZIndex = active ? 1 : 0, Child = row, Width = UiTokens.TabWidth, Height = UiTokens.TabHeight, Background = active ? Surface : Brushes.Transparent, HoverBrush = Brush(Palette.SoftHover), SeparatorBrush = Brush(Palette.Hairline), AccentBrush = Brush(Palette.Accent), Margin = new Thickness(0) };
             EnableTabReordering(surface,tab); tabs.Children.Add(surface);
@@ -223,7 +224,7 @@ public partial class MainWindow : Window
         };
         DockPanel.SetDock(scrollArrows, Dock.Right); bar.Children.Add(scrollArrows);
         bar.Children.Add(tabScroll);
-        var barFrame = new Border { Height = UiTokens.TitleBarHeight, Background = Brush(Palette.TitleSurface), BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(0), Child = bar };
+        var barFrame = new Border { Name = "TitleBarFrame", Height = UiTokens.TitleBarHeight + 1, Background = Brush(Palette.TitleSurface), BorderBrush = Brush(Palette.Hairline), BorderThickness = new Thickness(0,0,0,1), Child = bar };
         EnableTitleBarDragging(bar);
         DockPanel.SetDock(barFrame,Dock.Top); root.Children.Add(barFrame);
         var status = Text(L(!vm.IsLoaded?"Loading":vm.LoadFailed?"LoadError":vm.SecretCleanupPending?"CleanupPending":!preferencesWritable?"PreferencesError":"Stage3"),11,Muted); status.TextWrapping=TextWrapping.Wrap;status.Margin = new Thickness(22,8); var footer = new Border { Child = status, Background = Surface }; DockPanel.SetDock(footer,Dock.Bottom); root.Children.Add(footer);
@@ -364,7 +365,10 @@ public partial class MainWindow : Window
             var label=Text(color,12,Muted);label.HorizontalAlignment=HorizontalAlignment.Center;
             b.Content=new StackPanel{Spacing=2,Children={sample,label}};colors.Children.Add(b);
         }
+        var keepTabs=new CheckBox { Name="KeepTabsSetting", Content=L("KeepTabs"), IsChecked=prefs.KeepTabs };
+        keepTabs.IsCheckedChanged+=(_,_)=>Update(prefs with {KeepTabs=keepTabs.IsChecked==true});
+        var keepHelp=Text(L("KeepTabsHelp"),12,Muted);keepHelp.TextWrapping=TextWrapping.Wrap;
         var version=typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion;
-        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/bartku-eu/Termsy",13,Muted))),KnownHostsCard()) });
+        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("TabsSection"),18),keepTabs,keepHelp)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/bartku-eu/Termsy",13,Muted))),KnownHostsCard()) });
     }
 }

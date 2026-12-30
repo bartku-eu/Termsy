@@ -4,10 +4,10 @@
 
 - **Nazwa:** Termsy
 - **Opis:** wielokartowy klient SSH dla Windows (Linux w przyszłości po 1.0).
-- **Wersja:** `Beta Build 261229016` (przed RTM nie używamy wersji produktowych `0.x`)
+- **Wersja:** `RC Build 261230006` (przed RTM nie używamy wersji produktowych `0.x`)
 - **Stack:** C# / .NET 10 / Avalonia 11.3.22 / SSH.NET 2026.0.0 / XTerm.NET 1.0.12
 - **Repozytorium:** `https://github.com/bartku-eu/Termsy` (prywatne)
-- **Status:** Beta, etap 3B + funkcje Beta
+- **Status:** RC — zakres zamrożony, etap 3B + funkcje Beta
 - **Platforma 1.0:** Windows x64 (Linux odłożony na przyszłość)
 
 ## 2. Zakres
@@ -19,7 +19,8 @@
 - PTY, resize, disconnect/reconnect, niezależne sesje kart,
 - terminal VT (ANSI/VT, Unicode, kolory, kursor, scrollback),
 - motywy Light/Dark/System/Midnight/Forest/Rose,
-- PL/EN i trwałe preferencje.
+- PL/EN i trwałe preferencje,
+- opcjonalne utrzymywanie kart między uruchomieniami („Utrzymywanie kart”, domyślnie wyłączone).
 
 ### Out of scope
 - SSH agent, SFTP, transfer plików, lokalna powłoka, `exec`,
@@ -70,7 +71,7 @@
 - większe okno i kontrolki niż baseline Design.md (terminal wymaga większej powierzchni),
 - dodatkowe motywy Midnight/Forest/Rose,
 - brak realnej weryfikacji Linux (Linux odłożony po 1.0),
-- lokalny artefakt Windows x64 framework-dependent w folderze `artifacts/Termsy-Beta-<BuildID>/`, bez ZIP i bez `App/`; folder `Releases/` nie jest używany.
+- lokalny pakiet RC Windows x64 w folderze `artifacts/Termsy-RC-<BuildID>/` z wariantami `framework-dependent/` i `self-contained/`, bez ZIP i bez `App/`; folder `Releases/` nie jest używany.
 
 ## 7. Etapy
 

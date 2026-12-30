@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Status: <strong>Beta</strong> · Build <strong>261229016</strong> · Windows 11 x64 (desktop + Surface Go 2 przy 150%)
+  Status: <strong>RC</strong> · Build <strong>261230006</strong> · Windows 11 x64 (desktop + Surface Go 2 przy 150%)
 </p>
 
 <p align="center">
@@ -30,9 +30,13 @@
 | --- | --- |
 | ![Terminal SSH w ciemnym motywie](docs/screenshots/terminal-dark.png) | ![Terminal SSH w jasnym motywie](docs/screenshots/terminal-light.png) |
 
-| Ustawienia | Karty — strzałki przewijania |
+| Ustawienia | Karty — hover |
 | --- | --- |
-| ![Ustawienia motywów, języka i terminala](docs/screenshots/settings-dark.png) | ![Wiele kart ze strzałkami przewijania w lewo i prawo](docs/screenshots/tabs-overflow-dark.png) |
+| ![Ustawienia motywów, języka i terminala](docs/screenshots/settings-dark.png) | ![Jednolity hover całej karty](docs/screenshots/tabs-hover-dark.png) |
+
+| Karty — strzałki przewijania | |
+| --- | --- |
+| ![Wiele kart ze strzałkami przewijania w lewo i prawo](docs/screenshots/tabs-overflow-dark.png) | |
 
 Zrzuty wygenerowano w trybie headless (`Avalonia.Headless` + Skia) na fikcyjnych danych demonstracyjnych. Sesja terminala jest scenariuszem podglądu — harness nie otwiera połączenia sieciowego.
 
@@ -41,7 +45,8 @@ Regeneracja: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 ## Funkcje
 
 - **Hosty:** nowe połączenie zapisuje host lokalnie; menu `⋯` umożliwia edycję, duplikowanie i usuwanie z potwierdzeniem; gwiazdka zapisuje ulubione; wyszukiwanie offline i sortowanie po nazwie.
-- **Karty:** stały rozmiar 180 × 36 DIP, przestawianie i zamykanie środkowym przyciskiem myszy, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`; przy nadmiarze kart na końcu paska pojawiają się strzałki przewijania w lewo/prawo, a aktywna karta pozostaje widoczna; zamknięcie ostatniej karty zamyka aplikację z bezpiecznym sprzątaniem sesji SSH.
+- **Karty:** stały rozmiar 180 × 36 DIP, przestawianie i zamykanie środkowym przyciskiem myszy, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`; przy nadmiarze kart na końcu paska pojawiają się strzałki przewijania w lewo/prawo, a aktywna karta pozostaje widoczna; zamknięcie ostatniej karty innej niż Start otwiera Start, a zamknięcie jedynej karty Start zamyka aplikację z bezpiecznym sprzątaniem sesji SSH.
+- **Sesje:** „Utrzymywanie kart” w Ustawieniach jest domyślnie wyłączone, więc po restarcie aplikacja startuje na karcie Start; po włączeniu przywraca otwarte karty, a terminale łączą się ponownie tylko na żądanie.
 - **Terminal SSH:** przycisk Połącz zamienia kartę w terminal; hasło/passphrase lub zapisany sekret; porównanie i akceptacja fingerprintu przy pierwszym połączeniu, blokada po zmianie klucza; historia tylko rzeczywistych sesji; rozłącz/połącz ponownie w pasku stanu.
 - **Bezpieczeństwo:** opcjonalne zapamiętanie hasła/passphrase wyłącznie w systemowym magazynie (Windows Credential Manager); bez tego zapisywane są tylko dane hosta; zmiana adresu, portu, użytkownika, metody lub ścieżki klucza wymaga ponownego podania sekretu.
 - **Motywy:** systemowy, jasny, ciemny, Północ, Leśny i Różany dla całej aplikacji i terminala; zmiana motywu zachowuje działające sesje i zawartość terminala; kolor kursora konfigurowalny.
@@ -56,7 +61,7 @@ Regeneracja: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 | SSH | SSH.NET 2026.0.0 |
 | Platforma | Windows 11 x64 (desktop + Surface Go 2 przy 150%); Linux odłożony |
 | Testy | xUnit, loopback SSH fixture |
-| Build | `YYMMDDNNN` w `build-state.json`; obecnie `261229016` |
+| Build | `YYMMDDNNN` w `build-state.json`; obecnie `261230006` |
 
 ## Budowanie i testy
 
@@ -69,9 +74,11 @@ dotnet run --project src/Termsy.Desktop
 
 Zbudowany plik uruchamiasz z `src/Termsy.Desktop/bin/Release/net10.0/` (`Termsy.Desktop.exe`). Każda kompilacja otrzymuje nowy Build ID z `tools/allocate_build_id.py`. Testy używają wyłącznie lokalnego fixture SSH na loopbacku.
 
+Pakiet RC jest budowany lokalnie w `artifacts/Termsy-RC-261230006/` w dwóch wariantach Windows x64: `framework-dependent/` (wymaga .NET Runtime 10 x64) oraz `self-contained/` (z dołączonym runtime). To lokalny kandydat, nie GitHub Release.
+
 ## Ograniczenia
 
-- Terminal testowany na izolowanym serwerze loopback; połączenia z realnymi serwerami i agent SSH (przechowywanie odblokowanych kluczy w pamięci) nie są jeszcze obsługiwane. Dostępne są hasło i plik klucza prywatnego. Linux poza zakresem 1.0. Brak weryfikacji Windows/Surface poza właścicielem; brak podpisu i instalatora.
+- Terminal testowany na izolowanym serwerze loopback; połączenia z realnymi serwerami i agent SSH (przechowywanie odblokowanych kluczy w pamięci) nie są jeszcze obsługiwane. Dostępne są hasło i plik klucza prywatnego. Linux poza zakresem 1.0. To kandydat RC z zamrożonym zakresem: weryfikacja sprzętowa Windows/Surface i akceptacja właściciela są wymagane przed RTM; brak podpisu i instalatora.
 
 ## Dokumentacja
 

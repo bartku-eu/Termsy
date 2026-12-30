@@ -183,6 +183,18 @@
     "Kolor kursora terminala",
     "Terminal cursor color"
   ],
+  "TabsSection": [
+    "Karty",
+    "Tabs"
+  ],
+  "KeepTabs": [
+    "Utrzymywanie kart",
+    "Keep tabs"
+  ],
+  "KeepTabsHelp": [
+    "Przywracaj otwarte karty po ponownym uruchomieniu. Gdy wyłączone, aplikacja zawsze startuje na karcie Start.",
+    "Restore open tabs after restart. When off, the app always starts on the Home tab."
+  ],
   "About": [
     "O aplikacji",
     "About"

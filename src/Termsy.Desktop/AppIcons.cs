@@ -9,7 +9,7 @@ namespace Termsy.Desktop;
 /// <summary>Shared outline iconography (24-unit grid, rounded strokes) used by the flat chrome.</summary>
 public static class AppIcons
 {
-    public const string Settings = "M 7,2 H 17 L 18,5 L 21,7 L 20,11 L 21,15 L 18,17 L 17,20 H 7 L 6,17 L 3,15 L 4,11 L 3,7 L 6,5 Z M 12,8 A 3,3 0 1 1 12,14 A 3,3 0 1 1 12,8";
+    public const string Settings = "M 9.5,6.0 L 10.2,3.0 L 13.8,3.0 L 14.5,6.0 L 17.1,4.4 L 19.6,6.9 L 18.0,9.5 L 21.0,10.2 L 21.0,13.8 L 18.0,14.5 L 19.6,17.1 L 17.1,19.6 L 14.5,18.0 L 13.8,21.0 L 10.2,21.0 L 9.5,18.0 L 6.9,19.6 L 4.4,17.1 L 6.0,14.5 L 3.0,13.8 L 3.0,10.2 L 6.0,9.5 L 4.4,6.9 L 6.9,4.4 Z M 12,8.9 A 3.1,3.1 0 1 1 12,15.1 A 3.1,3.1 0 1 1 12,8.9";
     public const string Minimize = "M 5,12 H 19";
     public const string Maximize = "M 5,5 H 19 V 19 H 5 Z";
     public const string Close = "M 5,5 L 19,19 M 19,5 L 5,19";

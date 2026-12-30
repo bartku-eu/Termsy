@@ -4,11 +4,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BuildId Condition="'$(BuildId)' == '' and '$(TERMSY_BUILD_ID)' != ''">$(TERMSY_BUILD_ID)</BuildId>
-    <BuildId Condition="'$(BuildId)' == ''">261229016</BuildId>
+    <BuildId Condition="'$(BuildId)' == ''">261230006</BuildId>
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
-    <InformationalVersion>Beta Build $(BuildId)</InformationalVersion>
+    <InformationalVersion>RC Build $(BuildId)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
   </PropertyGroup>

@@ -1,5 +1,37 @@
 # Postęp
 
+## Kandydat RC · RC Build 261230006
+
+Przygotowano pierwszy kandydat RC dla Windows x64. Zakres funkcji jest zamrożony, a `InformationalVersion` zmieniono na `RC Build 261230006`. Uzupełniono README (EN/PL), changelog, dokumentację pakowania i zrzuty ekranu; w README pokazano też zrzut hover kart oraz nową kartę Ustawień „Karty” z przełącznikiem „Utrzymywanie kart”.
+
+Pakiet lokalny: `artifacts/Termsy-RC-261230006/` z wariantami `framework-dependent/` (wymaga .NET Runtime 10 x64) i `self-contained/` (dołączony runtime .NET 10 x64). To lokalny kandydat testowy, nie GitHub Release; binaria pozostają poza Gitem.
+
+Weryfikacja automatyczna: build Release 261230006 bez ostrzeżeń i błędów; 86/87 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows); zrzuty wygenerowane i sprawdzone. Weryfikacja Windows 11 desktop + Surface Go 2 150% oraz akceptacja właściciela pozostają wymagane przed RTM.
+
+## Karty Start i opcjonalne utrzymywanie sesji · Beta Build 261230005
+
+Zamknięcie ostatniej karty innej niż Start (np. Terminal, Ustawienia) otwiera teraz kartę Start zamiast zamykać aplikację. Zamknięcie karty Start, gdy jest jedyną kartą, nadal zamyka całą aplikację. W Ustawieniach w sekcji Karty dodano przełącznik „Utrzymywanie kart” (domyślnie wyłączony): po włączeniu aplikacja przywraca karty po restarcie (bez automatycznego łączenia terminali), a po wyłączeniu zawsze startuje na karcie Start. Preferencja jest zapisywana w `preferences.json`; starsze pliki bez pola `KeepTabs` ładują się z wartością `false`. Dodano testy zachowania zamykania kart, przywracania/ignorowania sesji i przełącznika w Ustawieniach.
+
+Weryfikacja automatyczna: build Release 261230005 bez ostrzeżeń i błędów; 86/87 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
+## Poprawka ikony ustawień · Beta Build 261230004
+
+Ikonę zębatki ustawień w prawej części belki zastąpiono czytelnym, regularnym 8-zębowym kołem zębatym z okrągłym otworem. Odświeżono zrzuty ekranu.
+
+Weryfikacja automatyczna: build Release 261230004 bez ostrzeżeń i błędów; 82/83 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
+## Poprawka hover zakładek · Beta Build 261230003
+
+Naprawiono uszkodzony efekt hover na zakładkach. Przyczyną było domyślne tło Fluent Button wewnątrz `TabCaption`, które nakładało zaokrąglony prostokąt tylko na obszar tytułu. `TabCaption` ma teraz własny, przezroczysty szablon `ContentPresenter`; hover rysuje wyłącznie `TabSurface` na pełnej szerokości karty. Dodano test `TabHoverUsesSurfaceWithoutCaptionButtonChrome` oraz zrzut `tabs-hover-dark.png`.
+
+Weryfikacja automatyczna: build Release 261230003 bez ostrzeżeń i błędów; 82/83 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
+## Delikatny separator belki i kolory Courier · Beta Build 261230002
+
+Pod belką główną dodano bardzo delikatną linię 1 DIP w kolorze `Hairline` (belka ma 36 DIP treści + 1 DIP linii). W motywach Dark/System i Light kolory belki oraz aktywnych zakładek przejęto z Courier: tło belki `#162131` / `#EEF4FC`, aktywnej zakładki i treści `#101824` / `#F5F9FF`. Dodano testy `TitlebarHasSubtleBottomSeparator` i `TitlebarAndTabColorsFollowCourierPalette`; zaktualizowano zrzuty ekranu.
+
+Weryfikacja automatyczna: build Release 261230002 bez ostrzeżeń i błędów; 81/82 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
 ## Poprawka nazwy produktu · Beta Build 261229016
 
 Na ekranie Start przywrócono poprawną nazwę „Termsy” (wcześniej błędnie „Terms y”). Dodano test `HomeBrandUsesCorrectProductName`, zaktualizowano zrzuty i porównanie zakładek. Weryfikacja: build Release 261229016 bez ostrzeżeń i błędów; 79/80 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows).

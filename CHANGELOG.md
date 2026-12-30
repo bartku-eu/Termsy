@@ -1,5 +1,38 @@
 # Changelog
 
+## RC · Build 261230006 — Windows
+
+- Kandydat RC Windows x64 (framework-dependent oraz self-contained); zakres funkcji zamrożony.
+- Karty: stały rozmiar 180 × 36 DIP, przewijanie strzałkami przy nadmiarze, poprawny hover bez wewnętrznego tła przycisku; delikatny separator 1 DIP pod belką i kolory belki/zakładek z Courier w Dark/System i Light; regularna ikona zębatki ustawień.
+- Zamykanie kart: ostatnia karta inna niż Start otwiera Start; zamknięcie jedynej karty Start zamyka aplikację.
+- Sesje: opcja „Utrzymywanie kart” w Ustawieniach (domyślnie wyłączona); bez niej restart startuje na karcie Start, z nią przywraca karty bez automatycznego łączenia terminali.
+- Naprawiona nazwa „Terms y” → „Termsy”; testy i zrzuty ekranu zaktualizowane.
+- Weryfikacja: build Release 0 ostrzeżeń/0 błędów; 86/87 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows).
+- Lokalny pakiet: `artifacts/Termsy-RC-261230006/` (framework-dependent + self-contained), bez GitHub Release.
+
+## Beta · Build 261230005 — Windows
+
+- Zamknięcie ostatniej karty innej niż Start otwiera kartę Start; zamknięcie karty Start, gdy jest jedyną, zamyka aplikację.
+- Przywracanie sesji jest opcjonalne: w Ustawieniach → Karty dodano przełącznik „Utrzymywanie kart” (domyślnie wyłączony). Gdy wyłączony, po zamknięciu i ponownym uruchomieniu aplikacja startuje na karcie Start; po włączeniu karty są przywracane jak dotychczas.
+- Build ID `261230005` i lokalny artefakt `artifacts/Termsy-Beta-261230005/`.
+
+## Beta · Build 261230004 — Windows
+
+- Poprawiono ikonę zębatki ustawień w belce: nowy, regularny 8-zębowy kontur koła zębatego z okrągłym otworem zamiast zniekształconej wcześniejszej ścieżki.
+- Build ID `261230004` i lokalny artefakt `artifacts/Termsy-Beta-261230004/`.
+
+## Beta · Build 261230003 — Windows
+
+- Naprawiono efekt hover na zakładkach: `TabCaption` nie używa już domyślnego szablonu Fluent Button z zaokrąglonym tłem; podświetlenie pochodzi wyłącznie z pełnej powierzchni karty `TabSurface`.
+- Dodano test `TabHoverUsesSurfaceWithoutCaptionButtonChrome` i zrzut `docs/screenshots/tabs-hover-dark.png`.
+- Build ID `261230003` i lokalny artefakt `artifacts/Termsy-Beta-261230003/`.
+
+## Beta · Build 261230002 — Windows
+
+- Dodano bardzo delikatny 1 DIP separator pod belką główną (kolor `Hairline`), z zachowaniem 36 DIP wysokości zawartości belki.
+- Kolory belki i zakładek w motywach Dark/System i Light przejęte z Courier: belka `#162131` / `#EEF4FC`, aktywna zakładka i tło treści `#101824` / `#F5F9FF`.
+- Build ID `261230002` i lokalny artefakt `artifacts/Termsy-Beta-261230002/`.
+
 ## Beta · Build 261229016 — Windows
 
 - Poprawiono nazwę produktu na ekranie Start: „Terms y” → „Termsy”; dodano test regresyjny `HomeBrandUsesCorrectProductName`.

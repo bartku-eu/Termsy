@@ -11,7 +11,7 @@ public record Host(string Name, string Address, string User, int Port = 22, bool
     public DateTimeOffset? LastConnectedAt { get; init; }
 }
 public class Tab { public string View { get; set; } = "Home"; public Host? Host { get; set; } }
-public record Preferences(string Theme = "System", string Language = "pl", string Font = "Cascadia Code", int FontSize = 14, string Color = "#9970FF");
+public record Preferences(string Theme = "System", string Language = "pl", string Font = "Cascadia Code", int FontSize = 14, string Color = "#9970FF", bool KeepTabs = false);
 public interface IPreferencesStore { Preferences Load(); void Save(Preferences value); }
 public class Workspace : INotifyPropertyChanged
 {

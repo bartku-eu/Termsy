@@ -59,6 +59,17 @@ public class LayoutTests
             Assert.Equal(36,settings.Height);
         } finally {w.Close();}
     }
+    [AvaloniaFact] public void TitlebarHasSubtleBottomSeparator()
+    {
+        var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();
+        try {
+            var bar=w.GetVisualDescendants().OfType<DockPanel>().Single(d=>d.Name=="TitleBar");
+            var frame=Assert.IsType<Border>(bar.Parent);
+            Assert.Equal(36,bar.Height);
+            Assert.Equal(37,frame.Height);
+            Assert.Equal(1,frame.BorderThickness.Bottom);
+        } finally {w.Close();}
+    }
     [AvaloniaFact] public void TitlebarButtonsShareTheSameVerticalCenter()
     {
         var w=new MainWindow(TestWorkspace.Create(),new Store());w.Show();

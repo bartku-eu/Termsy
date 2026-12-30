@@ -28,7 +28,7 @@ public partial class MainWindow
     }
     void TrackCleanup(Task task){cleanup.Add(task);_=RemoveCompletedAsync(task);}
     async Task RemoveCompletedAsync(Task task){try{await task;}catch(Exception e) when(e is IOException or SshFailureException or OperationCanceledException or InvalidOperationException){}finally{cleanup.Remove(task);}}
-    async Task CloseTabAsync(Tab tab){if(closing||!vm.Tabs.Contains(tab))return;if(vm.Tabs.Count==1){Close();return;}vm.Close(tab);try{await Task.WhenAll(cleanup.ToArray());}catch(Exception e) when(e is IOException or SshFailureException or OperationCanceledException or InvalidOperationException){}}
+    async Task CloseTabAsync(Tab tab){if(closing||!vm.Tabs.Contains(tab))return;if(vm.Tabs.Count==1&&tab.View=="Home"){Close();return;}vm.Close(tab);try{await Task.WhenAll(cleanup.ToArray());}catch(Exception e) when(e is IOException or SshFailureException or OperationCanceledException or InvalidOperationException){}}
     async void OnClosingSsh(object? sender,WindowClosingEventArgs e)
     {
         if(allowClose)return;e.Cancel=true;if(closing)return;closing=true;root.IsEnabled=false;

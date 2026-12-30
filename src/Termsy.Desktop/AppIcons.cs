@@ -34,6 +34,11 @@ public static class AppIcons
     public const string Reconnect = "M 20,12 A 8,8 0 1 1 17.5,6 M 18,2 V 7 H 13";
     public const string Check = "M 4,12 L 9,17 L 20,6";
     public const string Alert = "M 12,3 L 22,21 H 2 Z M 12,9 V 15 M 12,18 H 12.01";
+    public const string Website = "M 12,3 A 9,9 0 1 1 12,21 A 9,9 0 1 1 12,3 M 3.2,12 H 20.8 M 12,3 C 14.4,5.5 15.6,8.5 15.6,12 C 15.6,15.5 14.4,18.5 12,21 C 9.6,18.5 8.4,15.5 8.4,12 C 8.4,8.5 9.6,5.5 12,3 Z";
+    public const string OpenExternal = "M 14,4 H 20 V 10 M 20,4 L 10,14";
+    public const string GitHub = "M 12 .5 a 12 12 0 0 0 -3.8 23.4 c .6 .1 .8 -.3 .8 -.6 v -2.2 c -3.3 .7 -4 -1.6 -4 -1.6 c -.6 -1.4 -1.4 -1.8 -1.4 -1.8 c -1.1 -.7 .1 -.7 .1 -.7 c 1.2 .1 1.8 1.2 1.8 1.2 c 1.1 1.8 2.8 1.3 3.5 1 c .1 -.8 .4 -1.3 .8 -1.6 c -2.7 -.3 -5.5 -1.3 -5.5 -5.9 c 0 -1.3 .5 -2.4 1.2 -3.2 c -.1 -.3 -.5 -1.5 .1 -3.2 c 0 0 1 -.3 3.3 1.2 a 11.5 11.5 0 0 1 6 0 c 2.3 -1.5 3.3 -1.2 3.3 -1.2 c .6 1.7 .2 2.9 .1 3.2 c .8 .8 1.2 1.9 1.2 3.2 c 0 4.6 -2.8 5.6 -5.5 5.9 c .4 .4 .8 1.1 .8 2.2 v 3.2 c 0 .3 .2 .7 .8 .6 A 12 12 0 0 0 12 .5 Z";
+    public const string Facebook = "M 24,12 a 12,12 0 1 0 -13.9,11.9 v -8.4 H 7.1 V 12 h 3 V 9.4 c 0,-3 1.8,-4.7 4.5,-4.7 c 1.3,0 2.7,.2 2.7,.2 v 3 h -1.5 c -1.5,0 -2,.9 -2,1.9 V 12 h 3.4 l -.5,3.5 h -2.9 v 8.4 A 12,12 0 0 0 24,12 Z";
+    public const string X = "M 18.9,1.2 h 3.7 l -8.1,9.2 L 24,22.9 h -7.4 l -5.8,-7.6 -6.6,7.6 H .4 l 8.6,-9.8 L 0,1.2 h 7.6 l 5.2,6.9 6.1,-6.9 Z M 17.6,20.7 h 2 L 6.5,3.2 H 4.3 l 13.3,17.5 Z";
 
     public static Control Make(string data, double size, IBrush? stroke, double thickness = 1.6)
     {
@@ -46,6 +51,23 @@ public static class AppIcons
             StrokeThickness = thickness,
             StrokeLineCap = PenLineCap.Round,
             StrokeJoin = PenLineJoin.Round,
+            Stretch = Stretch.None,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        return new Avalonia.Controls.Viewbox { Width = size, Height = size, Stretch = Stretch.Uniform, Child = icon, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    }
+
+    public static Control MakeFilled(string data, double size, IBrush? fill)
+    {
+        var icon = new Avalonia.Controls.Shapes.Path
+        {
+            Data = Geometry.Parse(data),
+            Width = 24,
+            Height = 24,
+            Fill = fill ?? Brushes.White,
+            Stroke = null,
+            StrokeThickness = 0,
             Stretch = Stretch.None,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center

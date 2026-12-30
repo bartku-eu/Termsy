@@ -138,6 +138,14 @@ public partial class MainWindow
         await dialog.ShowDialog(this);
     }
 
+    async Task OpenLinkAsync(string url)
+    {
+        var launcher = TopLevel.GetTopLevel(this)?.Launcher;
+        if (launcher is null) { await NoticeTextAsync(L("LinkError")); return; }
+        try { if (!await launcher.LaunchUriAsync(new Uri(url))) await NoticeTextAsync(L("LinkError")); }
+        catch (Exception e) when (e is InvalidOperationException or NotSupportedException or ArgumentException) { await NoticeTextAsync(L("LinkError")); }
+    }
+
     Control KnownHostsCard()
     {
         var list = new StackPanel { Spacing = 8 };

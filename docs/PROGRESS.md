@@ -1,5 +1,17 @@
 # Postęp
 
+## Panel O aplikacji według Design.md §5.7 · RC Build 261230009
+
+Zastąpiono kartę About w Ustawieniach dwuczęściowym panelem z separatorem 1 DIP (karta 4 DIP): logo, nazwa, opis, osobne pola Wersja (`RC`) i Build (`261230009`) z `AssemblyInformationalVersion`, a po prawej Twórca BARTKU.EU, linki Strona/GitHub z ikonami, tooltipem i nazwą dostępności, nieaktywne sloty Facebook/X z „wkrótce”/„Coming soon” i copyright. Informacje System/.NET są przyciszone pod panelem. Poniżej 560 DIP panel przechodzi w układ pionowy. Dodano `AboutPanel`, `BuildIdentity`, ikony linków, teksty PL/EN i testy; zaktualizowano `Project.md` i zrzut `settings-dark.png`.
+
+Weryfikacja automatyczna: build Release 261230009 bez ostrzeżeń i błędów; 91/92 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
+## Sekcja O aplikacji · RC Build 261230007
+
+Zaktualizowano sekcję „O aplikacji” w Ustawieniach: `Developer: BARTKU.EU`, `Strona internetowa: bartku.eu` oraz `GitHub: github.bartku.eu` jako klikalne odnośniki otwierane w systemowej przeglądarce. Nie dodano innych social mediów, ponieważ wcześniej ich nie było. Zaktualizowano stopkę README (EN/PL), test `AboutSectionShowsBarkuDeveloperDetails` i zrzut `settings-dark.png`.
+
+Weryfikacja automatyczna: build Release 261230007 bez ostrzeżeń i błędów; 87/88 testów (1 pominięty: `WindowsVaultRoundTripAndDeletion`, wymaga Windows). Weryfikacja Windows 11 desktop + Surface Go 2 150% pozostaje do wykonania przez użytkownika.
+
 ## Kandydat RC · RC Build 261230006
 
 Przygotowano pierwszy kandydat RC dla Windows x64. Zakres funkcji jest zamrożony, a `InformationalVersion` zmieniono na `RC Build 261230006`. Uzupełniono README (EN/PL), changelog, dokumentację pakowania i zrzuty ekranu; w README pokazano też zrzut hover kart oraz nową kartę Ustawień „Karty” z przełącznikiem „Utrzymywanie kart”.

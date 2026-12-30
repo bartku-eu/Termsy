@@ -5,7 +5,7 @@ Aktualizacja 2026-12-30: bieżący kandydat RC korzysta ze standardu Build ID i 
 ## Build ID
 
 - Format: `YYMMDDNNN` — data lokalna + sekwencja dobowa.
-- Bieżący build: `RC Build 261230006`.
+- Bieżący build: `RC Build 261230009`.
 - `tools/allocate_build_id.py` rezerwuje kolejny ID i zapisuje `build-state.json` przed kompilacją.
 - Przykład: `python tools/allocate_build_id.py`, potem `dotnet build -c Release -p:BuildId=<ID>`.
 - `build-state.json` jest śledzony w Git i nie może być resetowany ręcznie.
@@ -13,7 +13,7 @@ Aktualizacja 2026-12-30: bieżący kandydat RC korzysta ze standardu Build ID i 
 
 ## Aktualny pakiet RC
 
-- Folder: `artifacts/Termsy-RC-261230006/`
+- Folder: `artifacts/Termsy-RC-261230009/`
 - Platforma: Windows 11 x64 (desktop + Surface Go 2, skalowanie 150%)
 - Warianty:
   - `framework-dependent/` — wymaga Microsoft.NETCore.App `10.0.0` lub zgodnej nowszej poprawki `10.0.x` x64,
@@ -25,8 +25,8 @@ Uruchamiaj `Termsy.Desktop.exe` z folderu wybranego wariantu, razem z biblioteka
 Odtworzenie:
 
 ```bash
-dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained false -p:BuildId=261230006 -o artifacts/Termsy-RC-261230006/framework-dependent
-dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained true -p:BuildId=261230006 -o artifacts/Termsy-RC-261230006/self-contained
+dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained false -p:BuildId=261230009 -o artifacts/Termsy-RC-261230009/framework-dependent
+dotnet publish src/Termsy.Desktop -c Release -r win-x64 --self-contained true -p:BuildId=261230009 -o artifacts/Termsy-RC-261230009/self-contained
 ```
 
 ## Zasady

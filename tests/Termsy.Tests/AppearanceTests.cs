@@ -1,4 +1,5 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
@@ -11,7 +12,7 @@ using Xunit;
 namespace Termsy.Tests;
 public class AppearanceTests
 {
-    sealed class Prefs(string theme):IPreferencesStore {public Preferences Load()=>new(Theme:theme);public void Save(Preferences p){}}
+    sealed class Prefs(string theme,string language="pl"):IPreferencesStore {public Preferences Load()=>new(Theme:theme,Language:language);public void Save(Preferences p){}}
     [AvaloniaTheory][InlineData("Light")][InlineData("Dark")][InlineData("Midnight")][InlineData("Forest")][InlineData("Rose")]
     public void ThemesMatchTerminalAndTabAndModernFieldsStayCentered(string theme)
     {
@@ -37,6 +38,59 @@ public class AppearanceTests
             keep.IsChecked=true;
             Assert.True(SpinWait.SpinUntil(()=>prefs.Saved?.KeepTabs==true,TimeSpan.FromSeconds(3)));
         }finally{w.Close();}
+    }
+    [Theory][InlineData("RC Build 261230007","RC","261230007")][InlineData("Beta Build 261229012","Beta","261229012")][InlineData("Version 1.0.0 Build 270101001","1.0.0","270101001")]
+    public void BuildIdentitySplitsVersionAndBuild(string raw,string version,string build)
+    {
+        var parsed=BuildIdentity.Parse(raw);Assert.Equal(version,parsed.Version);Assert.Equal(build,parsed.Build);
+    }
+    [AvaloniaFact] public void AboutPanelShowsTwoPanesMetadataLinksAndInactiveSlots()
+    {
+        var vm=TestWorkspace.Create();var w=new MainWindow(vm,new Prefs("Dark"));w.Show();
+        try {
+            vm.Navigate("Settings");Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var identity=BuildIdentity.FromAssembly(typeof(App).Assembly);
+            var version=w.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Name=="AboutVersionValue");
+            var build=w.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Name=="AboutBuildValue");
+            Assert.Equal(identity.Version,version.Text);Assert.Equal(identity.Build,build.Text);
+            Assert.NotEqual(version.Text,build.Text);
+            var panel=w.GetVisualDescendants().OfType<AboutPanel>().Single();Assert.False(panel.IsStacked);
+            var texts=w.GetVisualDescendants().OfType<TextBlock>().Select(t=>t.Text).ToArray();
+            Assert.DoesNotContain("Developer: BARTKU.EU",texts);
+            Assert.DoesNotContain(texts,t=>t?.Contains("BARTKU DEV STUDIO",StringComparison.OrdinalIgnoreCase)==true);
+            Assert.DoesNotContain(texts,t=>t?.Contains("github.com/bartku-eu/Termsy")==true);
+            Assert.Contains("BARTKU.EU",texts);
+            Assert.Equal("TWÓRCA",w.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Name=="AboutCreatorLabel").Text);
+            Assert.Contains($"© {DateTime.Now.Year} BARTKU.EU",texts);
+            var web=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="AboutWebsiteLink");
+            var github=w.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="AboutGithubLink");
+            Assert.Equal("https://bartku.eu",web.Tag);Assert.Equal("https://github.bartku.eu",github.Tag);
+            Assert.Equal("https://bartku.eu",ToolTip.GetTip(web));Assert.Equal("https://github.bartku.eu",ToolTip.GetTip(github));
+            Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(web)));
+            Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(github)));
+            var facebook=w.GetVisualDescendants().OfType<Border>().Single(b=>b.Name=="AboutFacebookSlot");
+            var x=w.GetVisualDescendants().OfType<Border>().Single(b=>b.Name=="AboutXSlot");
+            Assert.Contains(facebook.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text=="wkrótce");
+            Assert.Contains(x.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text=="wkrótce");
+            Assert.DoesNotContain(w.GetVisualDescendants().OfType<Button>(),b=>b.Tag is string tag&&(tag.Contains("facebook",StringComparison.OrdinalIgnoreCase)||tag.Contains("x.com",StringComparison.OrdinalIgnoreCase)));
+        } finally {w.Close();}
+    }
+    [AvaloniaFact] public void AboutPanelUsesEnglishLabelsAndStacksWhenNarrow()
+    {
+        var vm=TestWorkspace.Create();var w=new MainWindow(vm,new Prefs("Dark","en"));w.Show();
+        try {
+            vm.Navigate("Settings");Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var texts=w.GetVisualDescendants().OfType<TextBlock>().ToList();
+            Assert.Equal("CREATOR",texts.Single(t=>t.Name=="AboutCreatorLabel").Text);
+            Assert.Contains(texts,t=>t.Text=="Coming soon");
+            var slot=w.GetVisualDescendants().OfType<Border>().Single(b=>b.Name=="AboutFacebookSlot");
+            Assert.Contains(slot.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text=="Coming soon");
+        } finally {w.Close();}
+        var panel=new AboutPanel(BuildIdentity.Parse("RC Build 261230007"),ThemePalette.Resolve("Dark"),key=>key,_=>{ });
+        panel.Measure(new Size(500,double.PositiveInfinity));panel.Arrange(new Rect(0,0,500,panel.DesiredSize.Height));
+        Assert.True(panel.IsStacked);
+        panel.Measure(new Size(720,double.PositiveInfinity));panel.Arrange(new Rect(0,0,720,panel.DesiredSize.Height));
+        Assert.False(panel.IsStacked);
     }
     [Fact] public void TitlebarAndTabColorsFollowCourierPalette()
     {

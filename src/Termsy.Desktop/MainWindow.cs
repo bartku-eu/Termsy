@@ -368,7 +368,13 @@ public partial class MainWindow : Window
         var keepTabs=new CheckBox { Name="KeepTabsSetting", Content=L("KeepTabs"), IsChecked=prefs.KeepTabs };
         keepTabs.IsCheckedChanged+=(_,_)=>Update(prefs with {KeepTabs=keepTabs.IsChecked==true});
         var keepHelp=Text(L("KeepTabsHelp"),12,Muted);keepHelp.TextWrapping=TextWrapping.Wrap;
-        var version=typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion;
-        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("TabsSection"),18),keepTabs,keepHelp)),Card(Stack(Text(L("About"),18),Text("Termsy  " + version),Text(System.Runtime.InteropServices.RuntimeInformation.OSDescription,12,Muted),Text(".NET " + Environment.Version,12,Muted),Text("github.com/bartku-eu/Termsy",13,Muted))),KnownHostsCard()) });
+        var identity=BuildIdentity.FromAssembly(typeof(App).Assembly);
+        var aboutSection=new StackPanel { Spacing=10 };
+        aboutSection.Children.Add(Text(L("About"),18));
+        aboutSection.Children.Add(new AboutPanel(identity,Palette,L,url=>_=OpenLinkAsync(url)) { Name="AboutPanel" });
+        var technical=new WrapPanel { Orientation=Orientation.Horizontal };
+        var systemInfo=Text($"System: {System.Runtime.InteropServices.RuntimeInformation.OSDescription}",12,Muted);systemInfo.Margin=new Thickness(0,0,22,0);technical.Children.Add(systemInfo);
+        technical.Children.Add(Text($".NET: {Environment.Version}",12,Muted));
+        return Page(new Border { MaxWidth=720, HorizontalAlignment=HorizontalAlignment.Center, Child=Stack(Text(L("Settings"),28),Card(Stack(Text(L("Appearance"),18),themes,Text(L("Language")),language,Text(L("Font")),font,Text(L("Size")),size,Text(L("Colors")),colors)),Card(Stack(Text(L("TabsSection"),18),keepTabs,keepHelp)),aboutSection,technical,KnownHostsCard()) });
     }
 }

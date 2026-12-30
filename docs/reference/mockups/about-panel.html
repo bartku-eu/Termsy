@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Termsy · O aplikacji</title>
+<style>
+  :root {
+    --page: #101824;
+    --panel: #181B2A;
+    --title: #162131;
+    --hairline: #282C3E;
+    --border: #2A2E42;
+    --text: #E8EAF4;
+    --soft: #C4C9DC;
+    --muted: #9FA6BC;
+    --faint: #8A91A8;
+    --accent: #9A7BFF;
+    --link-bg: #101824;
+    --soon: #7E859C;
+    --soon-border: #34394F;
+    --shadow: rgba(8, 12, 22, .32);
+  }
+  body.light {
+    --page: #F5F9FF;
+    --panel: #FAFBFD;
+    --title: #EEF4FC;
+    --hairline: #DCE0EA;
+    --border: #D4D9E4;
+    --text: #202434;
+    --soft: #4D566A;
+    --muted: #646C7E;
+    --faint: #7B8295;
+    --accent: #6C4ED6;
+    --link-bg: #F5F9FF;
+    --soon: #7E859A;
+    --soon-border: #C9CFDC;
+    --shadow: rgba(30, 42, 66, .16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; padding: 30px 24px 12px;
+    background: #dfe3ea;
+    display: flex; justify-content: center; align-items: flex-start;
+    font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+  }
+  .mock-label {
+    position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
+    color: #5b6577; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+  }
+  .window {
+    width: 1120px; height: 620px; margin-top: 14px;
+    background: var(--page); color: var(--text);
+    border-radius: 0; overflow: hidden; flex: none;
+    box-shadow: 0 22px 60px var(--shadow), 0 0 0 1px var(--hairline);
+    display: flex; flex-direction: column;
+  }
+  .titlebar {
+    height: 36px; flex: 0 0 36px; background: var(--title); border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center; padding-left: 10px;
+  }
+  .titlebar .brand { width: 22px; height: 22px; object-fit: contain; margin: 0 10px 0 0; }
+  .tab {
+    width: 180px; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+    font-size: 12px; font-weight: 600; color: var(--text); position: relative;
+  }
+  .tab svg { width: 14px; height: 14px; color: var(--text); flex: 0 0 14px; }
+  .tab .x { margin-left: auto; color: var(--muted); font-size: 15px; line-height: 1; }
+  .tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); }
+  .add-tab { width: 36px; height: 36px; display: grid; place-items: center; color: var(--muted); font-size: 19px; font-weight: 400; margin-left: 0; }
+  .chrome { margin-left: auto; display: flex; align-items: center; height: 36px; padding-right: 4px; }
+  .tb-icon { width: 36px; height: 36px; display: grid; place-items: center; color: var(--text); }
+  .tb-icon svg { width: 16px; height: 16px; }
+  .caption { width: 36px; height: 36px; display: grid; place-items: center; }
+  .caption svg { width: 13px; height: 13px; }
+  .content { flex: 1; display: flex; flex-direction: column; padding: 24px 30px 0; min-height: 0; }
+  .settings-col { width: 100%; max-width: 720px; margin: 0 auto; }
+  h1 { margin: 0 0 18px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: .005em; }
+  .section-title { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+  .about-panel {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) 1px minmax(0, 1fr);
+    background: var(--panel); border: 1px solid var(--hairline); border-radius: 4px; overflow: hidden;
+  }
+  .pane-app { padding: 24px 24px 20px; display: flex; flex-direction: column; min-width: 0; }
+  .pane-sep { background: var(--hairline); }
+  .pane-creator { padding: 24px 24px 20px; display: flex; flex-direction: column; min-width: 0; }
+  .app-head { display: flex; align-items: center; gap: 16px; }
+  .app-logo { width: 56px; height: 56px; object-fit: contain; flex: 0 0 56px; }
+  .app-name { font-size: 23px; font-weight: 600; line-height: 28px; }
+  .app-tagline { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+  .app-desc { margin: 15px 0 0; font-size: 13px; line-height: 20px; color: var(--soft); max-width: 430px; }
+  .meta { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--hairline); display: flex; gap: 40px; }
+  .meta-field { display: flex; flex-direction: column; gap: 3px; }
+  .meta-label, .eyebrow { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+  .meta-value { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: .01em; }
+  .creator-name { margin-top: 5px; font-size: 19px; font-weight: 600; letter-spacing: .03em; }
+  .links { margin-top: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .link {
+    height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+    border: 1px solid var(--hairline); border-radius: 4px; background: var(--link-bg);
+    color: var(--text); font-size: 12.5px;
+  }
+  .link .ic { width: 14px; height: 14px; flex: 0 0 14px; color: var(--accent); }
+  .link .ext { margin-left: auto; width: 11px; height: 11px; color: var(--faint); }
+  .link.soon { border-style: dashed; border-color: var(--soon-border); background: transparent; color: var(--soon); }
+  .link.soon .ic { color: var(--soon); }
+  .link .soon-tag { margin-left: auto; font-size: 10px; color: var(--soon); }
+  .copyright { margin-top: auto; padding-top: 13px; border-top: 1px solid var(--hairline); font-size: 11.5px; color: var(--muted); letter-spacing: .01em; }
+  .technical { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 11.5px; color: var(--faint); }
+  .technical b { font-weight: 400; color: var(--muted); }
+  .footer { margin-top: auto; padding: 8px 22px 12px; color: var(--muted); font-size: 11px; }
+  .note { margin: 14px auto 0; max-width: 720px; color: var(--faint); font-size: 11px; line-height: 17px; }
+</style>
+</head>
+<body>
+<div class="mock-label" id="mockLabel">Mockup · Termsy · panel O aplikacji · motyw ciemny · karta 4 DIP · okno 0 DIP</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M9.5 6 10.2 3h3.6l.7 3 2.6-1.6 2.5 2.5-1.6 2.6 3 .7v3.6l-3 .7 1.6 2.6-2.5 2.5-2.6-1.6-.7 3h-3.6l-.7-3-2.6 1.6-2.5-2.5 1.6-2.6-3-.7V9.5l3-.7L4.4 6.9l2.5-2.5L9.5 6Z"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M9.5 6 10.2 3h3.6l.7 3 2.6-1.6 2.5 2.5-1.6 2.6 3 .7v3.6l-3 .7 1.6 2.6-2.5 2.5-2.6-1.6-.7 3h-3.6l-.7-3-2.6 1.6-2.5-2.5 1.6-2.6-3-.7V9.5l3-.7L4.4 6.9l2.5-2.5L9.5 6Z"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M3.2 12h17.6M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></symbol>
+  <symbol id="i-facebook" viewBox="0 0 24 24"><path fill="currentColor" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="currentColor" d="M18.9 1.2h3.7l-8.1 9.2L24 22.9h-7.4l-5.8-7.6-6.6 7.6H.4l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.5h2L6.5 3.2H4.3l13.3 17.5Z"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M6 3h7v7M13 3 5 11"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M3.5 11 12 3.8l8.5 7.2v8.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V11Z"/></symbol>
+</svg>
+
+<div class="window" role="img" aria-label="Mockup okna Termsy z nowym panelem O aplikacji">
+  <div class="titlebar">
+    <img class="brand" src="../../../assets/images/termsy.png" alt="">
+    <div class="tab active">
+      <svg><use href="#i-settings"/></svg><span>Ustawienia</span><span class="x">×</span>
+    </div>
+    <div class="add-tab">+</div>
+    <div class="chrome">
+      <span class="tb-icon"><svg><use href="#i-gear"/></svg></span>
+      <span class="caption"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="#53A7FF" stroke-width="1.2"/></svg></span>
+      <span class="caption"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="#45CD87" stroke-width="1.2"/></svg></span>
+      <span class="caption"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9m0-9-9 9" stroke="#F36678" stroke-width="1.2"/></svg></span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="settings-col">
+      <h1>Ustawienia</h1>
+      <h2 class="section-title">O aplikacji</h2>
+
+      <section class="about-panel">
+        <div class="pane-app">
+          <div class="app-head">
+            <img class="app-logo" src="../../../assets/images/termsy.png" alt="Termsy">
+            <div>
+              <div class="app-name">Termsy</div>
+              <div class="app-tagline">Klient SSH dla Windows</div>
+            </div>
+          </div>
+          <p class="app-desc">Wielokartowy klient SSH dla Windows z terminalem VT, zapisanymi hostami i bezpiecznym magazynem sekretów.</p>
+          <div class="meta">
+            <div class="meta-field"><span class="meta-label">Wersja</span><span class="meta-value">RC</span></div>
+            <div class="meta-field"><span class="meta-label">Build</span><span class="meta-value">261230007</span></div>
+          </div>
+        </div>
+
+        <div class="pane-sep"></div>
+
+        <div class="pane-creator">
+          <div class="eyebrow">Twórca</div>
+          <div class="creator-name">BARTKU.EU</div>
+          <div class="links">
+            <div class="link"><svg class="ic"><use href="#i-globe"/></svg><span>Strona internetowa</span><svg class="ext"><use href="#i-ext"/></svg></div>
+            <div class="link"><svg class="ic"><use href="#i-github"/></svg><span>GitHub</span><svg class="ext"><use href="#i-ext"/></svg></div>
+            <div class="link soon"><svg class="ic"><use href="#i-facebook"/></svg><span>Facebook</span><span class="soon-tag">wkrótce</span></div>
+            <div class="link soon"><svg class="ic"><use href="#i-x"/></svg><span>X</span><span class="soon-tag">wkrótce</span></div>
+          </div>
+          <div class="copyright">© 2026 BARTKU.EU</div>
+        </div>
+      </section>
+
+      <div class="technical">
+        <span><b>System:</b> Windows 11 · x64</span>
+        <span><b>.NET:</b> 10.0</span>
+      </div>
+      <p class="note" id="mockNote">Wariant ciemny. W implementacji panel będzie dostosowany do wszystkich motywów oraz układu pionowego poniżej 560 DIP; teksty PL/EN z osadzonych zasobów.</p>
+    </div>
+    <div class="footer">SSH · terminal interaktywny</div>
+  </div>
+</div>
+<script>
+  if (location.search.includes('theme=light')) {
+    document.body.classList.add('light');
+    document.getElementById('mockLabel').textContent = 'Mockup · Termsy · panel O aplikacji · motyw jasny · karta 4 DIP · okno 0 DIP';
+    document.getElementById('mockNote').textContent = 'Wariant jasny. W implementacji panel będzie dostosowany do wszystkich motywów oraz układu pionowego poniżej 560 DIP; teksty PL/EN z osadzonych zasobów.';
+  }
+</script>
+</body>
+</html>

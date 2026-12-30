@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Status: <strong>RC</strong> · Build <strong>261230006</strong> · Windows 11 x64 (desktop + Surface Go 2 at 150%)
+  Status: <strong>RC</strong> · Build <strong>261230009</strong> · Windows 11 x64 (desktop + Surface Go 2 at 150%)
 </p>
 
 <p align="center">
@@ -51,6 +51,7 @@ Regenerate: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 - **Security:** optional password/passphrase storage only in the system credential vault (Windows Credential Manager); otherwise only host data is saved; changing address, port, user, method or key path requires re-entering the secret.
 - **Themes:** system, light, dark, Midnight, Forest and Rose across the app and terminal; changing theme keeps live sessions and terminal content; configurable cursor colour.
 - **Data:** `%APPDATA%/Termsy` (Windows), `hosts.json` and `preferences.json`; corrupt or newer formats block saving and leave files unchanged; migration creates a `.schemaN.bak` backup.
+- **About:** two-pane panel with logo, description, separate Version and Build fields from build metadata, creator BARTKU.EU, active website/GitHub links and inactive Facebook/X slots.
 
 ## Tech stack
 
@@ -61,7 +62,7 @@ Regenerate: `dotnet run --project tools/Termsy.Screenshots -c Release`.
 | SSH | SSH.NET 2026.0.0 |
 | Platform | Windows 11 x64 (desktop + Surface Go 2 at 150%); Linux deferred |
 | Tests | xUnit, loopback SSH fixture |
-| Build | `YYMMDDNNN` in `build-state.json`; current `261230006` |
+| Build | `YYMMDDNNN` in `build-state.json`; current `261230009` |
 
 ## Build and tests
 
@@ -74,7 +75,7 @@ dotnet run --project src/Termsy.Desktop
 
 Run the built executable from `src/Termsy.Desktop/bin/Release/net10.0/` (`Termsy.Desktop.exe`). Every build gets a new Build ID from `tools/allocate_build_id.py`. Tests use only a local loopback SSH fixture.
 
-The RC package is built locally under `artifacts/Termsy-RC-261230006/` in two Windows x64 variants: `framework-dependent/` (requires .NET Runtime 10 x64) and `self-contained/` (bundled runtime). It is a local candidate, not a GitHub Release.
+The RC package is built locally under `artifacts/Termsy-RC-261230009/` in two Windows x64 variants: `framework-dependent/` (requires .NET Runtime 10 x64) and `self-contained/` (bundled runtime). It is a local candidate, not a GitHub Release.
 
 ## Limitations
 
@@ -88,4 +89,4 @@ The RC package is built locally under `artifacts/Termsy-RC-261230006/` in two Wi
 
 MIT — see [LICENSE](LICENSE). Third-party libraries (Avalonia, SSH.NET, XTerm.NET and others) keep their own MIT licenses; details in [Project.md](Project.md).
 
-© 2026 Bartosz Kuźduba · [github.com/bartku-eu](https://github.com/bartku-eu)
+© 2026 BARTKU.EU · [bartku.eu](https://bartku.eu) · [github.bartku.eu](https://github.bartku.eu)

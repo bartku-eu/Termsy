@@ -4,7 +4,7 @@
 
 - **Nazwa:** Termsy
 - **Opis:** wielokartowy klient SSH dla Windows (Linux w przyszłości po 1.0).
-- **Wersja:** `RC Build 261230006` (przed RTM nie używamy wersji produktowych `0.x`)
+- **Wersja:** `RC Build 261230009` (przed RTM nie używamy wersji produktowych `0.x`)
 - **Stack:** C# / .NET 10 / Avalonia 11.3.22 / SSH.NET 2026.0.0 / XTerm.NET 1.0.12
 - **Repozytorium:** `https://github.com/bartku-eu/Termsy` (prywatne)
 - **Status:** RC — zakres zamrożony, etap 3B + funkcje Beta
@@ -64,6 +64,7 @@
 - karta hosta: **MinHeight 100 DIP**, padding wewnętrzny 12 DIP,
 - standardowy padding kart: **16 DIP**,
 - przyciski główne: ikona + tekst, bez tła i ramki (kolor akcentu),
+- panel O aplikacji: karta 4 DIP z separatorem 1 DIP — lewa część (logo, nazwa, opis, osobne pola Wersja i Build z metadanych), prawa część (Twórca BARTKU.EU, linki Strona i GitHub, nieaktywne Facebook/X „wkrótce”, copyright © rok BARTKU.EU), poniżej przyciszone informacje System/.NET; poniżej 560 DIP układ pionowy,
 - style kwadratowe i palety stonowane we wszystkich motywach.
 
 ## 6. Odchylenia od standardu universalnego

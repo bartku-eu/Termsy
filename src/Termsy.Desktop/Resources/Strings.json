@@ -199,6 +199,50 @@
     "O aplikacji",
     "About"
   ],
+  "Creator": [
+    "Twórca",
+    "Creator"
+  ],
+  "AppTagline": [
+    "Klient SSH dla Windows",
+    "SSH client for Windows"
+  ],
+  "AppDescription": [
+    "Wielokartowy klient SSH dla Windows z terminalem VT, zapisanymi hostami i bezpiecznym magazynem sekretów.",
+    "Tabbed SSH client for Windows with a VT terminal, saved hosts and secure secret storage."
+  ],
+  "AboutVersion": [
+    "Wersja",
+    "Version"
+  ],
+  "AboutBuild": [
+    "Build",
+    "Build"
+  ],
+  "Website": [
+    "Strona internetowa",
+    "Website"
+  ],
+  "GitHub": [
+    "GitHub",
+    "GitHub"
+  ],
+  "Facebook": [
+    "Facebook",
+    "Facebook"
+  ],
+  "X": [
+    "X",
+    "X"
+  ],
+  "ComingSoon": [
+    "wkrótce",
+    "Coming soon"
+  ],
+  "LinkError": [
+    "Nie udało się otworzyć odnośnika.",
+    "Could not open the link."
+  ],
   "SaveError": [
     "Nie udało się zapisać danych. Sprawdź dostęp do katalogu użytkownika i spróbuj ponownie.",
     "Could not save data. Check access to your user directory and try again."
